@@ -22,6 +22,27 @@ O objetivo é que a exploração e a escolha dos alvos possam ser feitas pela pr
 
 O Audacity foi escolhido como primeiro aplicativo para investigar o fluxo, começando pelos controles da janela principal e avançando para áreas mais complexas, como faixas e linha do tempo.
 
+## Primeiro protótipo: sonda de posição
+
+O NVDA oferece acesso à posição atual da revisão por `api.getReviewPosition()`. A posição de texto também pode fornecer um ponto na tela por `pointAtStart`, calculado a partir dos retângulos do texto quando disponíveis. Essa informação pode não estar disponível em todos os aplicativos ou modos de revisão, então precisa ser testada no contexto real.
+
+O arquivo `globalPlugins/mouseAtlas.py` é uma sonda de diagnóstico, não a funcionalidade final. Com o comando `NVDA+Alt+Shift+M`, ela anuncia o trecho sob revisão, o ponto retornado e o nome e papel do objeto NVDA associado. **Não move o ponteiro nem clica.**
+
+### Teste de desenvolvimento
+
+1. No NVDA, habilite o carregamento de código da pasta Developer Scratchpad nas configurações avançadas.
+2. Na pasta Developer Scratchpad, crie `globalPlugins` se necessário e coloque nela `mouseAtlas.py` deste repositório.
+3. Use **Recarregar plugins** no menu do NVDA.
+4. No Audacity, navegue pela revisão plana até um trecho e pressione `NVDA+Alt+Shift+M`.
+
+Registre o que o NVDA anuncia e se o ponto muda ao navegar entre trechos diferentes. Se disser que não foi possível obter a posição, registre também isso. Esse teste verifica apenas a leitura da posição; não valida ainda a identificação de controles interativos.
+
 ## Estado do projeto
 
-Este README registra apenas o conceito inicial. Os requisitos podem mudar conforme o projeto avança. A viabilidade técnica — incluindo como obter e relacionar posições da revisão plana e dos controles, além de executar ações como arrastar e soltar — ainda precisa ser investigada e testada no NVDA e nos aplicativos escolhidos. A descrição não afirma que esse comportamento já esteja implementado.
+Este README registra o conceito e o primeiro experimento. Os requisitos podem mudar conforme o projeto avança. A implementação ainda não foi testada no NVDA ou no Audacity, e a sonda não é um pacote instalável. A relação entre texto, coordenadas e elementos clicáveis, assim como ações de clique e arrastar e soltar, ainda precisa ser investigada e validada.
+
+## Referência técnica
+
+- [Guia oficial de desenvolvimento do NVDA](https://download.nvaccess.org/documentation/developerGuide.html)
+- [Código-fonte do NVDA: API](https://github.com/nvaccess/nvda/blob/master/source/api.py)
+- [Código-fonte do NVDA: informações de texto](https://github.com/nvaccess/nvda/blob/master/source/textInfos/__init__.py)
