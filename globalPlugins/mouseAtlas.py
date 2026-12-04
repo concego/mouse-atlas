@@ -1,40 +1,39 @@
-# Mouse Atlas prototype: read-only review-position probe.
-# This script only reports information. It does not move or click the mouse.
+# Mouse Atlas prototype: directional mouse movement with NVDA mouse reporting.
+# Step size is provisional and will be adjusted after user testing.
 
-import api
 import globalPluginHandler
-import textInfos
-import ui
+import mouseHandler
+import winUser
+import wx
 from scriptHandler import script
 
 
+STEP_SIZE = 10
+
+
 class GlobalPlugin(globalPluginHandler.GlobalPlugin):
-	@script(gesture="kb:NVDA+alt+shift+m")
-	def script_reportReviewPosition(self, gesture):
-		"""Reports the review cursor text, screen point, and associated NVDA object."""
-		try:
-			position = api.getReviewPosition()
-			character = position.copy()
-			if character.isCollapsed:
-				character.expand(textInfos.UNIT_CHARACTER)
-			text = " ".join(character.text.split()) or "sem texto"
-			obj = position.NVDAObjectAtStart
-			name = " ".join((obj.name or "").split()) or "sem nome"
-			role = getattr(obj.role, "name", str(obj.role))
-			try:
-				point = position.pointAtStart
-			except (NotImplementedError, LookupError):
-				ui.message(
-					f"Revisão: {text}. Objeto: {name}, {role}. "
-					"O NVDA não forneceu coordenadas para esta posição."
-				)
-				return
-			ui.message(
-				f"Revisão: {text}. Ponto: {point.x}, {point.y}. "
-				f"Objeto associado: {name}, {role}."
-			)
-		except (NotImplementedError, LookupError, RuntimeError) as error:
-			ui.message(
-				"Mouse Atlas: não foi possível obter a posição da revisão "
-				f"({type(error).__name__})."
-			)
+	def _moveMouse(self, deltaX, deltaY):
+		x, y = winUser.getCursorPos()
+		x += deltaX * STEP_SIZE
+		y += deltaY * STEP_SIZE
+		displays = [wx.Display(index).GetGeometry() for index in range(wx.Display.GetCount())]
+		x, y = mouseHandler.getMouseRestrictedToScreens(x, y, displays)
+		winUser.setCursorPos(x, y)
+		# Reuse NVDA's normal mouse-object and text-under-pointer processing.
+		mouseHandler.executeMouseMoveEvent(x, y)
+
+	@script(gesture="kb:NVDA+alt+numpad4")
+	def script_moveMouseLeft(self, gesture):
+		self._moveMouse(-1, 0)
+
+	@script(gesture="kb:NVDA+alt+numpad6")
+	def script_moveMouseRight(self, gesture):
+		self._moveMouse(1, 0)
+
+	@script(gesture="kb:NVDA+alt+numpad8")
+	def script_moveMouseUp(self, gesture):
+		self._moveMouse(0, -1)
+
+	@script(gesture="kb:NVDA+alt+numpad2")
+	def script_moveMouseDown(self, gesture):
+		self._moveMouse(0, 1)
