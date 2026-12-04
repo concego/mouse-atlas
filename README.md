@@ -20,11 +20,11 @@ O objetivo é que a exploração e a escolha dos alvos possam ser feitas pela pr
 
 ## Primeiro caso de teste
 
-O Audacity foi escolhido como primeiro aplicativo para investigar o fluxo, começando pelos controles da janela principal e avançando para áreas mais complexas, como faixas e linha do tempo.
+O Audacity foi escolhido como primeiro aplicativo para investigar o fluxo, começando pelos controles da janela principal e avançando para áreas mais complexas, como faixas e linha do tempo. O Bloco de Notas está sendo usado como tela simples de referência para validar a leitura de coordenadas antes de voltar ao Audacity.
 
 ## Primeiro protótipo: sonda de posição
 
-O NVDA oferece acesso à posição atual da revisão por `api.getReviewPosition()`. A posição de texto também pode fornecer um ponto na tela por `pointAtStart`, calculado a partir dos retângulos do texto quando disponíveis. Essa informação pode não estar disponível em todos os aplicativos ou modos de revisão, então precisa ser testada no contexto real.
+O NVDA oferece acesso à posição atual da revisão por `api.getReviewPosition()`. A posição de texto também pode fornecer um ponto na tela por `pointAtStart`, calculado a partir dos retângulos do texto quando disponíveis. Essa informação pode não estar disponível em todos os aplicativos ou modos de revisão.
 
 O arquivo `globalPlugins/mouseAtlas.py` é uma sonda de diagnóstico, não a funcionalidade final. Com o comando `NVDA+Alt+Shift+M`, ela anuncia o trecho sob revisão, o ponto retornado e o nome e papel do objeto NVDA associado. **Não move o ponteiro nem clica.**
 
@@ -33,13 +33,17 @@ O arquivo `globalPlugins/mouseAtlas.py` é uma sonda de diagnóstico, não a fun
 1. No NVDA, habilite o carregamento de código da pasta Developer Scratchpad nas configurações avançadas.
 2. Na pasta Developer Scratchpad, crie `globalPlugins` se necessário e coloque nela `mouseAtlas.py` deste repositório.
 3. Use **Recarregar plugins** no menu do NVDA.
-4. No Audacity, navegue pela revisão plana até um trecho e pressione `NVDA+Alt+Shift+M`.
+4. No aplicativo em teste, navegue pela revisão plana até trechos diferentes e pressione `NVDA+Alt+Shift+M`.
+5. Registre o texto, as coordenadas e o objeto anunciado. Esse teste verifica apenas a leitura da posição; não valida a identificação de controles interativos.
 
-Registre o que o NVDA anuncia e se o ponto muda ao navegar entre trechos diferentes. Se disser que não foi possível obter a posição, registre também isso. Esse teste verifica apenas a leitura da posição; não valida ainda a identificação de controles interativos.
+### Resultados preliminares relatados
+
+- **Audacity:** a sonda anunciou o texto, mas não conseguiu obter coordenadas para a posição testada.
+- **Bloco de Notas:** foram relatados `f` em `(178, 609)`, `i` em `(186, 301)` e `c` em `(210, 301)`, todos associados ao objeto `Editor de texto, DOCUMENT`. Nos dois últimos resultados, o valor vertical foi igual e o horizontal mudou. Isso é uma evidência preliminar de que a posição pode acompanhar a revisão nessa tela; ainda não comprova precisão de pixel para cada caractere nem explica a diferença vertical do primeiro resultado.
 
 ## Estado do projeto
 
-Este README registra o conceito e o primeiro experimento. Os requisitos podem mudar conforme o projeto avança. A implementação ainda não foi testada no NVDA ou no Audacity, e a sonda não é um pacote instalável. A relação entre texto, coordenadas e elementos clicáveis, assim como ações de clique e arrastar e soltar, ainda precisa ser investigada e validada.
+O protótipo foi carregado e testado manualmente pelo usuário no Bloco de Notas; no Audacity, o texto foi obtido, mas não as coordenadas. A sintaxe do arquivo foi verificada, mas a sonda ainda não é um pacote instalável e os resultados precisam de mais testes. Ainda não foi implementada nem validada a busca de controles próximos, nem o movimento do mouse, clique ou arrastar e soltar.
 
 ## Referência técnica
 
