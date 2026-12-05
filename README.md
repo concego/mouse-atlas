@@ -34,17 +34,23 @@ O código está em `globalPlugins/mouseAtlas.py`. Para testar pelo Developer Scr
 2. Na pasta Developer Scratchpad, crie `globalPlugins` se necessário e coloque nela `mouseAtlas.py` deste repositório.
 3. Use **Recarregar plugins** no menu do NVDA.
 4. Use os comandos do numpad para mover o ponteiro e `NVDA+Alt+Numpad 5` para consultar sua posição.
-5. Ative as coordenadas sonoras nas configurações de Mouse do NVDA se quiser receber orientação espacial em áudio.
+5. Configure o feedback do NVDA pelas recomendações abaixo.
 
 A release atual é uma prévia de código-fonte. **Ainda não há pacote `.nvda-addon` instalável.**
 
-## Configurações do NVDA que afetam o feedback
+## Configurações recomendadas do NVDA
 
-- **Habilitar rastreamento do mouse:** mantenha ligado para o NVDA anunciar conteúdo sob o ponteiro.
-- **Anunciar o papel do objeto quando o mouse entra nele:** pode acrescentar tipo e estado do objeto, conforme os dados que o aplicativo expõe.
-- **Unidade de texto do rastreamento:** caractere, palavra, linha ou parágrafo; afeta o detalhamento do texto quando disponível, mas não revela controles gráficos ausentes na árvore de acessibilidade.
-- **Reproduzir coordenadas sonoras quando o mouse se move:** orienta a posição horizontal e vertical do ponteiro, mas não aponta a direção de um alvo.
-- **Anunciar dicas de ferramentas** em Apresentação de objetos: pode ajudar nos controles que fornecem tooltips.
+Abra **NVDA → Preferências → Configurações → Mouse**. Os nomes podem variar um pouco conforme a versão ou o idioma do NVDA.
+
+1. **Habilitar rastreamento do mouse — ativado.** Mantém ativo o anúncio nativo quando o mouse é movido fisicamente. O protótipo também chama diretamente o processamento de movimento do NVDA a cada passo do teclado; essa opção não faz aparecer informação que o aplicativo não fornece.
+2. **Anunciar o papel do objeto quando o mouse entra nele — ativado.** Acrescenta o tipo do objeto, como botão ou lista, quando o NVDA recebe essa informação. É a opção mais importante para complementar a fala do texto com identificação do controle.
+3. **Unidade de texto do rastreamento do mouse — comece por linha.** Tende a dar contexto sem ler tanto quanto parágrafo; se a fala ficar fragmentada, teste parágrafo. Palavra ou caractere podem ser úteis para inspeção mais detalhada de texto, mas são mais granulares.
+4. **Reproduzir coordenadas sonoras quando o mouse se move — ativado.** Dá orientação espacial geral: posição horizontal pelo balanço entre canais e vertical pela altura do tom. O usuário já confirmou que esse feedback funciona com o protótipo. Não aponta, por si só, a direção de um controle.
+5. **Controlar o volume das coordenadas pela luminosidade — deixe desativado no primeiro teste.** É opcional e muda a intensidade do sinal conforme o brilho da tela; não é uma indicação de presença de controle.
+
+Em **NVDA → Preferências → Configurações → Apresentação de objetos**, pode ser útil ativar **Anunciar descrições de objetos** e **Anunciar dicas de ferramentas**. Isso pode acrescentar descrições ou tooltips quando o aplicativo as fornece, mas também pode aumentar a quantidade de fala.
+
+Essas configurações ajustam o feedback sobre o que já está acessível ao NVDA. Elas não descobrem controles gráficos que o aplicativo não expõe como objetos acessíveis.
 
 ## Próxima etapa
 
