@@ -39,6 +39,22 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 	def script_moveMouseDown(self, gesture):
 		self._moveMouse(0, 1)
 
+	@script(gesture="kb:NVDA+alt+numpad7")
+	def script_moveMouseNorthwest(self, gesture):
+		self._moveMouse(-1, -1)
+
+	@script(gesture="kb:NVDA+alt+numpad9")
+	def script_moveMouseNortheast(self, gesture):
+		self._moveMouse(1, -1)
+
+	@script(gesture="kb:NVDA+alt+numpad1")
+	def script_moveMouseSouthwest(self, gesture):
+		self._moveMouse(-1, 1)
+
+	@script(gesture="kb:NVDA+alt+numpad3")
+	def script_moveMouseSoutheast(self, gesture):
+		self._moveMouse(1, 1)
+
 	@script(gesture="kb:NVDA+alt+numpad5")
 	def script_reportMousePosition(self, gesture):
 		"""Reports the current screen coordinates of the mouse pointer."""
