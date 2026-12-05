@@ -3,6 +3,7 @@
 
 import globalPluginHandler
 import mouseHandler
+import ui
 import winUser
 import wx
 from scriptHandler import script
@@ -37,3 +38,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 	@script(gesture="kb:NVDA+alt+numpad2")
 	def script_moveMouseDown(self, gesture):
 		self._moveMouse(0, 1)
+
+	@script(gesture="kb:NVDA+alt+numpad5")
+	def script_reportMousePosition(self, gesture):
+		"""Reports the current screen coordinates of the mouse pointer."""
+		x, y = winUser.getCursorPos()
+		ui.message(f"Ponteiro: X {x}, Y {y}")
