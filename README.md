@@ -28,32 +28,41 @@ O Audacity é o primeiro aplicativo de teste, especialmente suas áreas gráfica
 
 ## Protótipo
 
-O arquivo `globalPlugins/mouseAtlas.py` contém o protótipo experimental de navegação direcional. Os comandos cardinais e o anúncio de coordenadas foram testados pelo usuário. Os comandos diagonais foram tentados, mas **não moveram o ponteiro no teste relatado**; a causa ainda não foi determinada.
-
-A versão atual adiciona uma confirmação falada somente aos comandos diagonais: se o atalho chegar ao addon, ela anuncia a direção e as coordenadas efetivamente lidas depois da tentativa; se a posição não mudar, anuncia que o ponteiro ficou parado. Isso serve para distinguir se o atalho foi recebido e se o movimento foi bloqueado ou não ocorreu. A confirmação é temporária para diagnóstico e pode falar por cima do anúncio normal do NVDA.
+O arquivo `globalPlugins/mouseAtlas.py` contém o protótipo experimental de navegação direcional. O usuário confirmou que os movimentos cardinais e diagonais funcionam e que o anúncio de coordenadas sob demanda funciona. Uma fala de diagnóstico adicionada temporariamente aos comandos diagonais foi removida para que o addon não anuncie direção e posição a cada movimento; o NVDA continua anunciando conteúdo que muda sob o ponteiro.
 
 ### Teste pelo Developer Scratchpad
 
 1. No NVDA, habilite o carregamento de código da pasta Developer Scratchpad nas configurações avançadas.
 2. Na pasta Developer Scratchpad, crie `globalPlugins` se necessário e substitua `mouseAtlas.py` pela versão mais recente deste repositório.
 3. Use **Recarregar plugins** no menu do NVDA.
-4. Posicione o ponteiro longe das bordas e pressione uma combinação diagonal, por exemplo `NVDA+Alt+Numpad 7`.
-5. Confira se o NVDA anuncia “Noroeste” com novos valores de X e Y, ou se anuncia que o ponteiro não se moveu.
-6. Repita para `Numpad 9`, `Numpad 1` e `Numpad 3`.
+4. Use os comandos do numpad para deslocar o ponteiro em todas as direções.
+5. Pressione `NVDA+Alt+Numpad 5` quando quiser ouvir as coordenadas X e Y atuais.
+6. Observe e relate o que o NVDA anuncia ao atravessar controles, faixas e linha do tempo.
 
 O protótipo não clica nem arrasta por conta própria. O passo de 10 pixels, a captura dos atalhos e o comportamento em telas com múltiplos monitores ainda precisam de validação.
 
+## Configurações nativas do NVDA para testar
+
+As opções da categoria **Mouse** podem melhorar o feedback recebido pelo addon, pois o protótipo aciona o processamento normal de mouse do NVDA:
+
+- **Habilitar rastreamento do mouse**: precisa estar ligado para o NVDA anunciar conteúdo sob o ponteiro.
+- **Anunciar o papel do objeto quando o mouse entra nele**: vale testar ligado para ouvir informações como tipo e estado do objeto, além do texto. O que é anunciado depende das informações que o aplicativo expõe.
+- **Unidade de texto do rastreamento do mouse**: permite escolher caractere, palavra, linha ou parágrafo. Uma unidade menor pode dar feedback textual mais localizado quando o aplicativo fornece texto; não revela controles que a aplicação não expõe.
+- **Reproduzir coordenadas sonoras quando o mouse se move**: orienta pela posição horizontal e vertical na tela; não detecta alvos clicáveis.
+
+Em **Apresentação de objetos**, a opção de anunciar dicas de ferramentas também pode ajudar quando controles mostram tooltips. Essas opções podem melhorar a apresentação do que já é acessível, mas não fazem o NVDA descobrir elementos gráficos que o aplicativo não expõe.
+
 ## Próximos pontos a investigar
 
-- Determinar por que os comandos diagonais anteriores não moveram o ponteiro.
-- Verificar se cada gesto diagonal é capturado pelo NVDA e se as coordenadas X e Y mudam.
-- Confirmar se o passo de 10 pixels por eixo é adequado.
-- Observar o que o Audacity anuncia ao percorrer suas áreas gráficas.
+- Qual combinação de anúncio de papel do objeto e unidade de texto oferece feedback mais útil sem excesso de fala.
+- O que o Audacity anuncia ao percorrer diferentes partes da interface, incluindo áreas gráficas.
+- Como oferecer feedback útil quando o aplicativo expõe apenas uma região gráfica genérica.
 - Como manter previsíveis os limites da tela e a movimentação em múltiplos monitores.
 
 ## Referências técnicas
 
 - [Guia oficial de desenvolvimento do NVDA](https://download.nvaccess.org/documentation/developerGuide.html)
+- [Guia do usuário do NVDA: configurações de Mouse](https://download.nvaccess.org/documentation/userGuide.html#MouseSettings)
 - [Código-fonte do NVDA: tratamento e rastreamento do mouse](https://github.com/nvaccess/nvda/blob/master/source/mouseHandler.py)
 - [Código-fonte do NVDA: objetos acessíveis](https://github.com/nvaccess/nvda/blob/master/source/NVDAObjects/__init__.py)
 - [Referência de comandos do NVDA](https://download.nvaccess.org/documentation/keyCommands.html)
