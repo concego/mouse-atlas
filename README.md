@@ -10,23 +10,23 @@ As coordenadas sonoras do NVDA fornecem orientação geral da posição do ponte
 
 ## Comandos de navegação e orientação
 
-**Use o addon com o NumLock ligado.** Todos os comandos do Mouse Atlas seguem esse padrão, inclusive os de movimento, consulta, clique e arraste; não é preciso alternar o NumLock entre ações. Os símbolos `/`, `*`, `-` e `+` também usam a identificação de tecla do NVDA com NumLock ativo.
+**Use o addon com o NumLock ligado.** Todos os comandos usam o mesmo padrão `NVDA+Numpad`; não é preciso alternar NumLock nem acrescentar Alt. As teclas `/`, `*`, `-` e `+` usam a identificação do NVDA para o numpad com NumLock ativo.
 
-**Atenção à tecla NVDA:** com NumLock ligado, Numpad 0 vira o dígito 0 e deixa de funcionar como Numpad Insert. Se você usava Numpad Insert como tecla NVDA, use a tecla Insert separada (extended Insert) ou Caps Lock como modificador NVDA; caso contrário, os atalhos `NVDA+Alt` não serão reconhecidos.
+**Atenção à tecla NVDA:** com NumLock ligado, Numpad 0 vira o dígito 0 e deixa de funcionar como Numpad Insert. Se você usava Numpad Insert como tecla NVDA, use a tecla Insert separada (extended Insert) ou Caps Lock como modificador NVDA; caso contrário, os atalhos `NVDA+Numpad` não serão reconhecidos.
 
 Os movimentos usam passo atual de 10 pixels por eixo. Nos movimentos diagonais, o ponteiro avança 10 pixels em cada eixo.
 
-- `NVDA+Alt+Numpad 4`: mover para a esquerda;
-- `NVDA+Alt+Numpad 6`: mover para a direita;
-- `NVDA+Alt+Numpad 8`: mover para cima;
-- `NVDA+Alt+Numpad 2`: mover para baixo;
-- `NVDA+Alt+Numpad 7`: mover para o noroeste (cima e esquerda);
-- `NVDA+Alt+Numpad 9`: mover para o nordeste (cima e direita);
-- `NVDA+Alt+Numpad 1`: mover para o sudoeste (baixo e esquerda);
-- `NVDA+Alt+Numpad 3`: mover para o sudeste (baixo e direita);
-- `NVDA+Alt+Numpad 5`: anunciar as coordenadas X e Y do ponteiro;
-- `NVDA+Alt+Numpad Plus`: definir a janela em primeiro plano como referência e anunciar sua área e dimensões;
-- `NVDA+Alt+Numpad Enter`: anunciar o objeto interativo acessível mais próximo dentro da janela de referência, incluindo nome, tipo, direção e distância aproximada. Se o ponteiro estiver sobre um controle encontrado, anuncia esse controle.
+- `NVDA+Numpad 4`: mover para a esquerda;
+- `NVDA+Numpad 6`: mover para a direita;
+- `NVDA+Numpad 8`: mover para cima;
+- `NVDA+Numpad 2`: mover para baixo;
+- `NVDA+Numpad 7`: mover para o noroeste (cima e esquerda);
+- `NVDA+Numpad 9`: mover para o nordeste (cima e direita);
+- `NVDA+Numpad 1`: mover para o sudoeste (baixo e esquerda);
+- `NVDA+Numpad 3`: mover para o sudeste (baixo e direita);
+- `NVDA+Numpad 5`: anunciar as coordenadas X e Y do ponteiro;
+- `NVDA+Numpad Plus`: definir a janela em primeiro plano como referência e anunciar sua área e dimensões;
+- `NVDA+Numpad Decimal`: anunciar o objeto interativo acessível mais próximo dentro da janela de referência, incluindo nome, tipo, direção e distância aproximada. Se o ponteiro estiver sobre um controle encontrado, anuncia esse controle.
 
 Ao mover o ponteiro pelos comandos direcionais, o addon avisa quando ele cruza para dentro ou para fora da janela de referência e quando se aproxima de cada borda da janela ou do monitor, dentro da faixa de 20 pixels. Cada aproximação é anunciada uma vez; o aviso pode repetir após afastar-se e aproximar-se novamente.
 
@@ -34,12 +34,12 @@ Ao mover o ponteiro pelos comandos direcionais, o addon avisa quando ele cruza p
 
 O mapeamento proposto abaixo está implementado no código atual da branch `main`, mas **ainda não faz parte das releases publicadas nem foi testado pelo usuário**. Use NumLock ligado também nestas combinações:
 
-- `NVDA+Alt+Numpad /`: mantém o botão esquerdo pressionado enquanto a tecla `/` é mantida; soltar `/` libera o botão. O anúncio é “Clique esquerdo pressionado” ou “Clique esquerdo duplo” se os dois cliques estiverem dentro do intervalo configurado no Windows.
-- `NVDA+Alt+Numpad *`: clique do meio, com anúncio; duas ativações rápidas são anunciadas como clique do meio duplo.
-- `NVDA+Alt+Numpad -`: clique direito, com anúncio; duas ativações rápidas são anunciadas como clique direito duplo.
-- `NVDA+Alt+Numpad 0`: primeiro pressionamento inicia o modo de arrastar e soltar com o botão esquerdo; mova o ponteiro; segundo pressionamento solta. Numpad 0 é reconhecido pelo addon nesse padrão de NumLock ligado.
+- `NVDA+Numpad /`: mantém o botão esquerdo pressionado enquanto a tecla `/` é mantida; soltar `/` libera o botão. O anúncio é “Clique esquerdo pressionado” ou “Clique esquerdo duplo” se os dois cliques estiverem dentro do intervalo configurado no Windows.
+- `NVDA+Numpad *`: clique do meio, com anúncio; duas ativações rápidas são anunciadas como clique do meio duplo.
+- `NVDA+Numpad -`: clique direito, com anúncio; duas ativações rápidas são anunciadas como clique direito duplo.
+- `NVDA+Numpad 0`: primeiro pressionamento inicia o modo de arrastar e soltar com o botão esquerdo; mova o ponteiro; segundo pressionamento solta. Numpad 0 é reconhecido pelo addon nesse padrão de NumLock ligado.
 
-O addon só envia as ações do mouse depois que a tecla modificadora física `Alt` é solta. Isso evita que o Windows interprete as ações como Alt+clique — por exemplo, Alt+clique duplo em um atalho da área de trabalho pode abrir as propriedades, em vez do programa.
+Os cliques e o início/fim do arraste são enviados quando o comando é acionado; não esperam a soltura de Alt. Os atalhos não incluem Alt, para não transformar a ação em Alt+clique.
 
 O efeito depende do botão e do aplicativo: um clique esquerdo em um ícone da área de trabalho normalmente o seleciona, mas não inicia o programa; o clique esquerdo duplo abre o item. O clique direito abre o menu de contexto, onde se pode escolher **Propriedades**. O clique do meio depende do aplicativo (por exemplo, navegadores costumam usá-lo para abrir links em outra guia); não tem uma ação universal no desktop.
 
@@ -52,7 +52,7 @@ A release [v0.2.1-alpha](https://github.com/concego/mouse-atlas/releases/tag/v0.
 1. No NVDA, habilite o carregamento de código da pasta Developer Scratchpad nas configurações avançadas.
 2. Na pasta Developer Scratchpad, crie `globalPlugins` se necessário e copie para ela `mouseAtlas.py` da branch `main`.
 3. Use **Recarregar plugins** no menu do NVDA.
-4. Deixe o NumLock ligado e use como tecla NVDA o Insert separado (extended Insert) ou Caps Lock — não o Numpad Insert. Teste primeiro movimentos, orientação e botões esquerdo/médio/direito em uma situação segura; depois teste arraste com um arquivo ou objeto de teste.
+4. Deixe o NumLock ligado e use como tecla NVDA o Insert separado (extended Insert) ou Caps Lock — não o Numpad Insert. Todos os comandos do Mouse Atlas seguem `NVDA+Numpad`; a consulta do elemento próximo usa Numpad Decimal porque Numpad Enter já tem uma função no NVDA. Teste primeiro movimentos, orientação e botões esquerdo/médio/direito em uma situação segura; o arraste ainda aguarda teste.
 
 O repositório ainda não fornece um pacote `.nvda-addon` instalável. As ações de clique/arraste em `main` são código de desenvolvimento, não uma release pública validada.
 
