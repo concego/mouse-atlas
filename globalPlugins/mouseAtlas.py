@@ -311,17 +311,17 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		mouseHandler.executeMouseEvent(downFlag, 0, 0)
 		mouseHandler.executeMouseEvent(upFlag, 0, 0)
 
-	@script(gesture="kb:NVDA+alt+numpadDivide")
+	@script(gesture="kb:NVDA+alt+numLock+numpadDivide")
 	def script_holdLeftMouseButton(self, gesture):
 		"""Holds the left mouse button until the numpad divide key is released."""
 		self._pressAndHoldLeftButton()
 
-	@script(gesture="kb:NVDA+alt+numpadMultiply")
+	@script(gesture="kb:NVDA+alt+numLock+numpadMultiply")
 	def script_middleMouseClick(self, gesture):
 		"""Clicks the middle mouse button."""
 		self._clickButton(winUser.MOUSEEVENTF_MIDDLEDOWN, winUser.MOUSEEVENTF_MIDDLEUP)
 
-	@script(gesture="kb:NVDA+alt+numpadMinus")
+	@script(gesture="kb:NVDA+alt+numLock+numpadMinus")
 	def script_rightMouseClick(self, gesture):
 		"""Clicks the right mouse button."""
 		self._clickButton(winUser.MOUSEEVENTF_RIGHTDOWN, winUser.MOUSEEVENTF_RIGHTUP)
@@ -349,45 +349,45 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			mouseHandler.executeMouseEvent(winUser.MOUSEEVENTF_LEFTDOWN, 0, 0)
 			ui.message("Arraste iniciado; mova o ponteiro e pressione NVDA+Alt+Numpad 0 para soltar.")
 
-	@script(gesture="kb:NVDA+alt+numpad4")
+	@script(gesture="kb:NVDA+alt+numLockNumpad4")
 	def script_moveMouseLeft(self, gesture):
 		self._moveMouse(-1, 0)
 
-	@script(gesture="kb:NVDA+alt+numpad6")
+	@script(gesture="kb:NVDA+alt+numLockNumpad6")
 	def script_moveMouseRight(self, gesture):
 		self._moveMouse(1, 0)
 
-	@script(gesture="kb:NVDA+alt+numpad8")
+	@script(gesture="kb:NVDA+alt+numLockNumpad8")
 	def script_moveMouseUp(self, gesture):
 		self._moveMouse(0, -1)
 
-	@script(gesture="kb:NVDA+alt+numpad2")
+	@script(gesture="kb:NVDA+alt+numLockNumpad2")
 	def script_moveMouseDown(self, gesture):
 		self._moveMouse(0, 1)
 
-	@script(gesture="kb:NVDA+alt+numpad7")
+	@script(gesture="kb:NVDA+alt+numLockNumpad7")
 	def script_moveMouseNorthwest(self, gesture):
 		self._moveMouse(-1, -1)
 
-	@script(gesture="kb:NVDA+alt+numpad9")
+	@script(gesture="kb:NVDA+alt+numLockNumpad9")
 	def script_moveMouseNortheast(self, gesture):
 		self._moveMouse(1, -1)
 
-	@script(gesture="kb:NVDA+alt+numpad1")
+	@script(gesture="kb:NVDA+alt+numLockNumpad1")
 	def script_moveMouseSouthwest(self, gesture):
 		self._moveMouse(-1, 1)
 
-	@script(gesture="kb:NVDA+alt+numpad3")
+	@script(gesture="kb:NVDA+alt+numLockNumpad3")
 	def script_moveMouseSoutheast(self, gesture):
 		self._moveMouse(1, 1)
 
-	@script(gesture="kb:NVDA+alt+numpad5")
+	@script(gesture="kb:NVDA+alt+numLockNumpad5")
 	def script_reportMousePosition(self, gesture):
 		"""Reports current coordinates of the pointer."""
 		x, y = winUser.getCursorPos()
 		ui.message(f"Ponteiro: X {x}, Y {y}")
 
-	@script(gesture="kb:NVDA+alt+numpadPlus")
+	@script(gesture="kb:NVDA+alt+numLock+numpadPlus")
 	def script_setWindowScope(self, gesture):
 		"""Sets the current foreground window as the reference scope."""
 		self._captureScope(announce=True)
