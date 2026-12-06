@@ -65,6 +65,7 @@ Ao iniciar o arraste, o addon anuncia a entrada no modo e consulta o objeto aces
 - Durante o arraste houve algum atraso. Soltar a tecla NVDA, esperar um pouco e continuar reduziu o atraso, mas ele ainda ocorreu; o arraste foi concluído. Anderson considera que esse detalhe técnico talvez tenha pouca relevância para o uso diário. O comportamento não foi corrigido nem se afirma que o atraso desaparece.
 - Nos testes de arraste, o addon anunciou que não conseguiu confirmar a seleção, embora a movimentação do arquivo tenha sido concluída. Essa confirmação continua sendo uma limitação do retorno do addon; não se afirma que foi corrigida.
 - Arraste em jogos de navegador não foi testado; não há validação desse cenário.
+- A submissão à Loja de Complementos deve aguardar a atualização da lista oficial de versões de API: em 6 de dezembro de 2026, a lista consultada ainda terminava em NVDA 2026.2, marcado como experimental, e não incluía 2026.3.2. O instalador do GitHub declara 2026.3.2 porque essa é a versão usada nos testes; confirmar a validação da Loja antes de submeter.
 
 ## Instalação para testar
 
