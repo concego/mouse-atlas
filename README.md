@@ -61,7 +61,7 @@ A release [v0.2.2-alpha](https://github.com/concego/mouse-atlas/releases/tag/v0.
 1. No NVDA, habilite o carregamento de código da pasta Developer Scratchpad nas configurações avançadas.
 2. Na pasta Developer Scratchpad, crie `globalPlugins` se necessário e copie para ela `mouseAtlas.py` da branch `main`.
 3. Use **Recarregar plugins** no menu do NVDA.
-4. Deixe o NumLock ligado e use como tecla NVDA o Insert separado (extended Insert) ou Caps Lock — não o Numpad Insert. Todos os comandos do Mouse Atlas seguem `NVDA+Numpad`; a consulta do elemento próximo usa Numpad Decimal porque Numpad Enter já tem uma função no NVDA. Para reproduzir a validação relatada, use o NVDA real; os resultados no Explorador de Arquivos não demonstram comportamento em jogos de navegador.
+4. Deixe o NumLock ligado e use como tecla NVDA o Insert separado (extended Insert) ou Caps Lock — não o Numpad Insert. Todos os comandos do Mouse Atlas seguem `NVDA+Numpad`; a consulta do elemento próximo usa Numpad Decimal porque Numpad Enter já tem uma função no NVDA. A validação descrita neste README foi feita manualmente no NVDA real.
 
 O repositório ainda não fornece um pacote `.nvda-addon` instalável; o código-fonte é carregado pelo Developer Scratchpad.
 
@@ -85,7 +85,7 @@ Em **Apresentação de objetos**, **Anunciar descrições de objetos** e **Anunc
 
 ## Releases
 
-- [v0.2.2-alpha — prévia pública](https://github.com/concego/mouse-atlas/releases/tag/v0.2.2-alpha): navegação, cliques e consulta da janela de referência validados manualmente no NVDA real; arraste confirmado duas vezes no Explorador de Arquivos, com atraso residual e seleção não confirmada pelo addon.
+- [v0.2.2-alpha — MVP funcional](https://github.com/concego/mouse-atlas/releases/tag/v0.2.2-alpha): navegação, cliques e consulta da janela de referência validados no NVDA real; arraste concluído duas vezes no Explorador de Arquivos. As observações técnicas e os cenários ainda não testados estão discriminados nas notas da prévia.
 - [v0.2.1-alpha — prévia pública](https://github.com/concego/mouse-atlas/releases/tag/v0.2.1-alpha): estado de navegação e orientação validado pelo usuário.
 - [v0.2.0-alpha — prévia anterior](https://github.com/concego/mouse-atlas/releases/tag/v0.2.0-alpha).
 - [v0.1.0-alpha — primeira prévia](https://github.com/concego/mouse-atlas/releases/tag/v0.1.0-alpha).
