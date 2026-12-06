@@ -2,6 +2,12 @@
 
 **Mouse Atlas** é um addon para NVDA que torna a exploração da tela pelo mouse mais acessível, inclusive em interfaces gráficas. O MVP está funcional e Anderson o considera pronto; os próximos ajustes e testes são melhorias pontuais, sem rebaixar o que já foi validado. O projeto está aberto ao público; contribuições e relatos são bem-vindos.
 
+## Distribuição oficial gratuita
+
+A distribuição oficial do Mouse Atlas é e será gratuita para quem usa o complemento. Os links oficiais do projeto são o [repositório no GitHub](https://github.com/concego/mouse-atlas) e a página de [releases oficiais](https://github.com/concego/mouse-atlas/releases). Não é necessário pagar ao autor para obter arquivos publicados nesses canais. Se alguém oferecer uma cópia como se fosse uma venda oficial do Mouse Atlas, essa cobrança não é feita nem autorizada pelo projeto; confira sempre os links acima.
+
+No momento, as releases contêm código-fonte, mas ainda não incluem um pacote instalável `.nvda-addon`. A licença do complemento também ainda está em avaliação. Este aviso registra a política de distribuição gratuita do autor, mas não substitui a licença nem, por si só, proíbe a redistribuição comercial por terceiros; isso dependerá dos termos da licença escolhida.
+
 ## MVP funcional e uso diário
 
 Anderson considera o MVP do Mouse Atlas pronto e funcional. As validações e os limites por cenário estão registrados abaixo; testes adicionais são melhorias pontuais.
