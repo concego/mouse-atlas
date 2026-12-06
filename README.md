@@ -4,9 +4,11 @@
 
 ## Estado validado
 
-O usuário testou e validou os recursos publicados na [v0.2.1-alpha](https://github.com/concego/mouse-atlas/releases/tag/v0.2.1-alpha), incluindo movimento, coordenadas, escopo da janela, elementos acessíveis próximos e avisos de borda. Em um teste posterior no desktop, confirmou que os comandos de navegação respondiam com NumLock ligado. A padronização abaixo para `NVDA+Numpad` e o envio imediato das ações ainda precisam de validação manual no NVDA.
+A versão anterior, [v0.2.1-alpha](https://github.com/concego/mouse-atlas/releases/tag/v0.2.1-alpha), cobre a navegação e a orientação. Na validação manual desta atualização, Anderson testou no NVDA real, com NumLock ligado e os comandos `NVDA+Numpad`, a navegação, os cliques e a consulta da janela de referência.
 
-As coordenadas sonoras do NVDA fornecem orientação geral da posição do ponteiro. A busca por elementos próximos continua limitada aos objetos que os aplicativos expõem na árvore de acessibilidade.
+O arraste foi testado duas vezes no Explorador de Arquivos: um arquivo foi movido para a pasta Destino e sua chegada foi confirmada. Durante o processo ainda houve algum atraso; soltar a tecla NVDA, esperar um pouco e continuar reduziu o atraso, mas não o eliminou. O arraste foi concluído apesar disso. O addon também informou que não conseguiu confirmar a seleção do item; essa limitação permanece sem correção confirmada. Arraste em jogos de navegador não foi testado.
+
+Esses resultados são validação manual em NVDA real, relatada por Anderson. Não se deve confundi-los com testes simulados; nenhum teste simulado substitui nem foi usado como evidência dessa validação. As coordenadas sonoras do NVDA fornecem orientação geral da posição do ponteiro. A busca por elementos próximos continua limitada aos objetos que os aplicativos expõem na árvore de acessibilidade.
 
 ## Comandos de navegação e orientação
 
@@ -30,9 +32,9 @@ Os movimentos usam passo atual de 10 pixels por eixo. Nos movimentos diagonais, 
 
 Ao mover o ponteiro pelos comandos direcionais, o addon avisa quando ele cruza para dentro ou para fora da janela de referência e quando se aproxima de cada borda da janela ou do monitor, dentro da faixa de 20 pixels. Cada aproximação é anunciada uma vez; o aviso pode repetir após afastar-se e aproximar-se novamente.
 
-## Ações de mouse em desenvolvimento na `main`
+## Ações de mouse
 
-O mapeamento abaixo está implementado no código atual da branch `main`, mas **ainda não faz parte das releases publicadas nem foi testado pelo usuário nesta combinação de atalhos**. Use NumLock ligado e o padrão `NVDA+Numpad`:
+O mapeamento abaixo está implementado na branch `main` e incluído nesta prévia. Anderson confirmou manualmente no NVDA real, com NumLock ligado e o padrão `NVDA+Numpad`, a navegação, os cliques e a consulta da janela de referência. O arraste foi concluído duas vezes no Explorador de Arquivos, movendo um arquivo para a pasta Destino; houve atraso residual, ainda que menor após soltar a tecla NVDA, esperar um pouco e continuar, e o addon não confirmou a seleção. Esses pontos não são considerados resolvidos. Jogos de navegador não foram testados.
 
 - `NVDA+Numpad /`: mantém o botão esquerdo pressionado enquanto a tecla `/` é mantida; soltar `/` libera o botão. O anúncio é “Clique esquerdo pressionado” ou “Clique esquerdo duplo” se o intervalo entre eventos reais do mouse estiver dentro do limite do Windows. Cada acionamento envia apenas seu próprio clique; dois acionamentos próximos podem formar um duplo clique.
 - `NVDA+Numpad *`: clique do meio, com anúncio; duas ativações rápidas são anunciadas como clique do meio duplo.
@@ -43,18 +45,18 @@ Os cliques do meio/direito e o início/fim do arraste são enviados imediatament
 
 O efeito depende do botão e do aplicativo: um clique esquerdo em um ícone da área de trabalho normalmente o seleciona, mas não inicia o programa; o clique esquerdo duplo abre o item. O clique direito abre o menu de contexto, onde se pode escolher **Propriedades**. O clique do meio depende do aplicativo (por exemplo, navegadores costumam usá-lo para abrir links em outra guia); não tem uma ação universal no desktop. Os anúncios de duplo clique correspondem ao intervalo entre os eventos de mouse enviados.
 
-Ao iniciar o arraste, o addon anuncia a entrada no modo e consulta o objeto acessível sob o ponteiro. Se o NVDA reportar o estado `selected`, anuncia que o elemento está selecionado para arrastar; se não puder confirmar esse estado, diz isso explicitamente, sem afirmar que houve seleção. O segundo pressionamento anuncia o encerramento do modo. Se o addon for descarregado durante um arraste ou enquanto o botão esquerdo estiver mantido, ele tenta liberar o botão.
+Ao iniciar o arraste, o addon anuncia a entrada no modo e consulta o objeto acessível sob o ponteiro. Se o NVDA reportar o estado `selected`, anuncia que o elemento está selecionado para arrastar; se não puder confirmar esse estado, diz isso explicitamente, sem afirmar que houve seleção. O segundo pressionamento anuncia o encerramento do modo. Se o addon for descarregado durante um arraste ou enquanto o botão esquerdo estiver mantido, ele tenta liberar o botão. No teste real no Explorador de Arquivos, o movimento do arquivo terminou com sucesso, embora o addon não tenha confirmado a seleção. O atraso relatado persistiu em menor intensidade após soltar a tecla NVDA, esperar e continuar; seu efeito para o usuário final não foi avaliado de forma conclusiva.
 
 ## Instalação para testar
 
-A release [v0.2.1-alpha](https://github.com/concego/mouse-atlas/releases/tag/v0.2.1-alpha) inclui o código-fonte validado até a navegação e orientação, não as ações de mouse em desenvolvimento acima. Para testar o código mais recente da branch `main` pelo Developer Scratchpad:
+A release [v0.2.2-alpha](https://github.com/concego/mouse-atlas/releases/tag/v0.2.2-alpha) inclui o código-fonte atual, com navegação, orientação e ações de mouse. A validação descrita acima foi manual, no NVDA real. Para carregar o código pelo Developer Scratchpad:
 
 1. No NVDA, habilite o carregamento de código da pasta Developer Scratchpad nas configurações avançadas.
 2. Na pasta Developer Scratchpad, crie `globalPlugins` se necessário e copie para ela `mouseAtlas.py` da branch `main`.
 3. Use **Recarregar plugins** no menu do NVDA.
-4. Deixe o NumLock ligado e use como tecla NVDA o Insert separado (extended Insert) ou Caps Lock — não o Numpad Insert. Todos os comandos do Mouse Atlas seguem `NVDA+Numpad`; a consulta do elemento próximo usa Numpad Decimal porque Numpad Enter já tem uma função no NVDA. O mapeamento atualizado ainda não foi testado no NVDA. Teste primeiro um movimento; depois, em uma área segura, teste clique esquerdo simples e duplo, clique do meio/direito e, por último, arraste com um arquivo de teste.
+4. Deixe o NumLock ligado e use como tecla NVDA o Insert separado (extended Insert) ou Caps Lock — não o Numpad Insert. Todos os comandos do Mouse Atlas seguem `NVDA+Numpad`; a consulta do elemento próximo usa Numpad Decimal porque Numpad Enter já tem uma função no NVDA. Para reproduzir a validação relatada, use o NVDA real; os resultados no Explorador de Arquivos não demonstram comportamento em jogos de navegador.
 
-O repositório ainda não fornece um pacote `.nvda-addon` instalável. As ações de clique/arraste em `main` são código de desenvolvimento, não uma release pública validada.
+O repositório ainda não fornece um pacote `.nvda-addon` instalável; o código-fonte é carregado pelo Developer Scratchpad.
 
 ## Escopo e limitações
 
@@ -76,6 +78,7 @@ Em **Apresentação de objetos**, **Anunciar descrições de objetos** e **Anunc
 
 ## Releases
 
+- [v0.2.2-alpha — prévia pública](https://github.com/concego/mouse-atlas/releases/tag/v0.2.2-alpha): navegação, cliques e consulta da janela de referência validados manualmente no NVDA real; arraste confirmado duas vezes no Explorador de Arquivos, com atraso residual e seleção não confirmada pelo addon.
 - [v0.2.1-alpha — prévia pública](https://github.com/concego/mouse-atlas/releases/tag/v0.2.1-alpha): estado de navegação e orientação validado pelo usuário.
 - [v0.2.0-alpha — prévia anterior](https://github.com/concego/mouse-atlas/releases/tag/v0.2.0-alpha).
 - [v0.1.0-alpha — primeira prévia](https://github.com/concego/mouse-atlas/releases/tag/v0.1.0-alpha).
