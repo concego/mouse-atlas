@@ -1,14 +1,14 @@
 # Mouse Atlas
 
-**Mouse Atlas** é um addon experimental para NVDA que torna a exploração da tela pelo mouse mais acessível, inclusive em interfaces gráficas. O projeto está aberto ao público; contribuições e relatos são bem-vindos.
+**Mouse Atlas** é um addon para NVDA que torna a exploração da tela pelo mouse mais acessível, inclusive em interfaces gráficas. O MVP está funcional e Anderson o considera pronto; os próximos ajustes e testes são melhorias pontuais, sem rebaixar o que já foi validado. O projeto está aberto ao público; contribuições e relatos são bem-vindos.
 
-## Estado validado
+## MVP funcional e uso diário
 
-A versão anterior, [v0.2.1-alpha](https://github.com/concego/mouse-atlas/releases/tag/v0.2.1-alpha), cobre a navegação e a orientação. Na validação manual desta atualização, Anderson testou no NVDA real, com NumLock ligado e os comandos `NVDA+Numpad`, a navegação, os cliques e a consulta da janela de referência.
+Anderson considera o MVP do Mouse Atlas pronto e funcional. As validações e os limites por cenário estão registrados abaixo; testes adicionais são melhorias pontuais.
 
-O arraste foi testado duas vezes no Explorador de Arquivos: um arquivo foi movido para a pasta Destino e sua chegada foi confirmada. Durante o processo ainda houve algum atraso; soltar a tecla NVDA, esperar um pouco e continuar reduziu o atraso, mas não o eliminou. O arraste foi concluído apesar disso. O addon também informou que não conseguiu confirmar a seleção do item; essa limitação permanece sem correção confirmada. Arraste em jogos de navegador não foi testado.
+Com NumLock ligado e os comandos `NVDA+Numpad`, a navegação, os cliques e a consulta da janela de referência foram testados manualmente por Anderson no NVDA real. As coordenadas sonoras do NVDA orientam a posição do ponteiro; a busca por elementos próximos depende dos objetos que o aplicativo expõe na árvore de acessibilidade.
 
-Esses resultados são validação manual em NVDA real, relatada por Anderson. Não se deve confundi-los com testes simulados; nenhum teste simulado substitui nem foi usado como evidência dessa validação. As coordenadas sonoras do NVDA fornecem orientação geral da posição do ponteiro. A busca por elementos próximos continua limitada aos objetos que os aplicativos expõem na árvore de acessibilidade.
+O arraste foi concluído duas vezes no Explorador de Arquivos, movendo um arquivo para a pasta Destino e confirmando sua chegada. O addon pode informar que não conseguiu confirmar a seleção: essa fala não determina, por si só, se a operação foi concluída. Confira o resultado usando as informações acessíveis do aplicativo. Os detalhes técnicos desse teste estão em [Observações técnicas de desenvolvimento e validação](#observacoes-tecnicas-de-desenvolvimento-e-validacao).
 
 ## Comandos de navegação e orientação
 
@@ -34,7 +34,7 @@ Ao mover o ponteiro pelos comandos direcionais, o addon avisa quando ele cruza p
 
 ## Ações de mouse
 
-O mapeamento abaixo está implementado na branch `main` e incluído nesta prévia. Anderson confirmou manualmente no NVDA real, com NumLock ligado e o padrão `NVDA+Numpad`, a navegação, os cliques e a consulta da janela de referência. O arraste foi concluído duas vezes no Explorador de Arquivos, movendo um arquivo para a pasta Destino; houve atraso residual, ainda que menor após soltar a tecla NVDA, esperar um pouco e continuar, e o addon não confirmou a seleção. Esses pontos não são considerados resolvidos. Jogos de navegador não foram testados.
+O mapeamento abaixo está implementado na branch `main` e incluído nesta prévia. Os comandos usam NumLock ligado e o padrão `NVDA+Numpad`. A seção [MVP funcional e uso diário](#mvp-funcional-e-uso-diario) resume os testes manuais e as orientações práticas.
 
 - `NVDA+Numpad /`: mantém o botão esquerdo pressionado enquanto a tecla `/` é mantida; soltar `/` libera o botão. O anúncio é “Clique esquerdo pressionado” ou “Clique esquerdo duplo” se o intervalo entre eventos reais do mouse estiver dentro do limite do Windows. Cada acionamento envia apenas seu próprio clique; dois acionamentos próximos podem formar um duplo clique.
 - `NVDA+Numpad *`: clique do meio, com anúncio; duas ativações rápidas são anunciadas como clique do meio duplo.
@@ -45,7 +45,14 @@ Os cliques do meio/direito e o início/fim do arraste são enviados imediatament
 
 O efeito depende do botão e do aplicativo: um clique esquerdo em um ícone da área de trabalho normalmente o seleciona, mas não inicia o programa; o clique esquerdo duplo abre o item. O clique direito abre o menu de contexto, onde se pode escolher **Propriedades**. O clique do meio depende do aplicativo (por exemplo, navegadores costumam usá-lo para abrir links em outra guia); não tem uma ação universal no desktop. Os anúncios de duplo clique correspondem ao intervalo entre os eventos de mouse enviados.
 
-Ao iniciar o arraste, o addon anuncia a entrada no modo e consulta o objeto acessível sob o ponteiro. Se o NVDA reportar o estado `selected`, anuncia que o elemento está selecionado para arrastar; se não puder confirmar esse estado, diz isso explicitamente, sem afirmar que houve seleção. O segundo pressionamento anuncia o encerramento do modo. Se o addon for descarregado durante um arraste ou enquanto o botão esquerdo estiver mantido, ele tenta liberar o botão. No teste real no Explorador de Arquivos, o movimento do arquivo terminou com sucesso, embora o addon não tenha confirmado a seleção. O atraso relatado persistiu em menor intensidade após soltar a tecla NVDA, esperar e continuar; seu efeito para o usuário final não foi avaliado de forma conclusiva.
+Ao iniciar o arraste, o addon anuncia a entrada no modo e consulta o objeto acessível sob o ponteiro. Se o NVDA reportar o estado `selected`, anuncia que o elemento está selecionado para arrastar; se não puder confirmar esse estado, diz isso explicitamente, sem afirmar que houve seleção. O segundo pressionamento anuncia o encerramento do modo. Se o addon for descarregado durante um arraste ou enquanto o botão esquerdo estiver mantido, ele tenta liberar o botão. A fala sobre seleção é apenas o retorno do addon; confira o resultado da operação nas informações acessíveis do aplicativo.
+
+## Observações técnicas de desenvolvimento e validação
+
+- Anderson validou manualmente no NVDA real, com NumLock ligado e comandos `NVDA+Numpad`, a navegação, os cliques e a consulta da janela de referência. Testou o arraste duas vezes no Explorador de Arquivos; o arquivo chegou à pasta Destino em ambos os testes. Estes são resultados relatados de uso real, não testes simulados.
+- Durante o arraste houve algum atraso. Soltar a tecla NVDA, esperar um pouco e continuar reduziu o atraso, mas ele ainda ocorreu; o arraste foi concluído. Anderson considera que esse detalhe técnico talvez tenha pouca relevância para o uso diário. O comportamento não foi corrigido nem se afirma que o atraso desaparece.
+- Nos testes de arraste, o addon anunciou que não conseguiu confirmar a seleção, embora a movimentação do arquivo tenha sido concluída. Essa confirmação continua sendo uma limitação do retorno do addon; não se afirma que foi corrigida.
+- Arraste em jogos de navegador não foi testado; não há validação desse cenário.
 
 ## Instalação para testar
 
