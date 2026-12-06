@@ -34,10 +34,14 @@ Ao mover o ponteiro pelos comandos direcionais, o addon avisa quando ele cruza p
 
 O mapeamento proposto abaixo está implementado no código atual da branch `main`, mas **ainda não faz parte das releases publicadas nem foi testado pelo usuário**. Use NumLock ligado também nestas combinações:
 
-- `NVDA+Alt+Numpad /`: pressionar o botão esquerdo enquanto a tecla estiver mantida; soltar a tecla libera o botão. O addon anuncia “Clique esquerdo pressionado” ou “Clique esquerdo duplo” quando dois cliques rápidos cabem no intervalo configurado no Windows.
+- `NVDA+Alt+Numpad /`: mantém o botão esquerdo pressionado enquanto a tecla `/` é mantida; soltar `/` libera o botão. O anúncio é “Clique esquerdo pressionado” ou “Clique esquerdo duplo” se os dois cliques estiverem dentro do intervalo configurado no Windows.
 - `NVDA+Alt+Numpad *`: clique do meio, com anúncio; duas ativações rápidas são anunciadas como clique do meio duplo.
 - `NVDA+Alt+Numpad -`: clique direito, com anúncio; duas ativações rápidas são anunciadas como clique direito duplo.
 - `NVDA+Alt+Numpad 0`: primeiro pressionamento inicia o modo de arrastar e soltar com o botão esquerdo; mova o ponteiro; segundo pressionamento solta. Numpad 0 é reconhecido pelo addon nesse padrão de NumLock ligado.
+
+O addon só envia as ações do mouse depois que a tecla modificadora física `Alt` é solta. Isso evita que o Windows interprete as ações como Alt+clique — por exemplo, Alt+clique duplo em um atalho da área de trabalho pode abrir as propriedades, em vez do programa.
+
+O efeito depende do botão e do aplicativo: um clique esquerdo em um ícone da área de trabalho normalmente o seleciona, mas não inicia o programa; o clique esquerdo duplo abre o item. O clique direito abre o menu de contexto, onde se pode escolher **Propriedades**. O clique do meio depende do aplicativo (por exemplo, navegadores costumam usá-lo para abrir links em outra guia); não tem uma ação universal no desktop.
 
 Ao iniciar o arraste, o addon anuncia a entrada no modo e consulta o objeto acessível sob o ponteiro. Se o NVDA reportar o estado `selected`, anuncia que o elemento está selecionado para arrastar; se não puder confirmar esse estado, diz isso explicitamente, sem afirmar que houve seleção. O segundo pressionamento anuncia o encerramento do modo. Se o addon for descarregado durante um arraste ou enquanto o botão esquerdo estiver mantido, ele tenta liberar o botão.
 
