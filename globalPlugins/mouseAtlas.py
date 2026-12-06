@@ -1,8 +1,10 @@
 # Mouse Atlas experimental prototype for NVDA.
 # Movement and edge thresholds are provisional and require user testing.
 
+import ctypes
 import math
 import threading
+import time
 
 import api
 import controlTypes
@@ -61,6 +63,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self._leftButtonHeld = False
 		self._dragging = False
 		self._dragKeyLatched = False
+		self._leftButtonStartedAt = None
+		self._lastLeftReleaseTime = None
+		self._lastLeftReleaseWasClick = False
+		self._lastSimpleClickAt = {}
 		inputCore.decide_handleRawKey.register(self._handleRawKey)
 
 	def terminate(self):
@@ -77,10 +83,16 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		if injected:
 			return True
 		if vkCode == winUser.VK_DIVIDE and not pressed:
+			now = time.monotonic()
 			with self._buttonStateLock:
 				shouldReleaseLeft = self._leftButtonHeld
+				startedAt = self._leftButtonStartedAt
 				self._leftButtonHeld = False
+				self._leftButtonStartedAt = None
 			if shouldReleaseLeft:
+				interval = self._getDoubleClickInterval()
+				self._lastLeftReleaseWasClick = startedAt is not None and now - startedAt <= interval
+				self._lastLeftReleaseTime = now
 				# The raw keyboard hook runs off the NVDA core thread.
 				core.callLater(0, self._releaseLeftButton)
 		elif vkCode == winUser.VK_NUMPAD0 and not pressed:
@@ -297,19 +309,61 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		if visitedCount >= MAX_OBJECTS_TO_SCAN:
 			ui.message("A busca foi limitada a 2000 objetos.")
 
+	@staticmethod
+	def _getDoubleClickInterval():
+		try:
+			return ctypes.windll.user32.GetDoubleClickTime() / 1000
+		except Exception:
+			return 0.5
+
 	def _releaseLeftButton(self):
 		mouseHandler.executeMouseEvent(winUser.MOUSEEVENTF_LEFTUP, 0, 0)
 
 	def _pressAndHoldLeftButton(self):
+		now = time.monotonic()
 		with self._buttonStateLock:
 			if self._leftButtonHeld or self._dragging:
-				return
+				return False
 			self._leftButtonHeld = True
+			self._leftButtonStartedAt = now
+		doubleClick = (
+			self._lastLeftReleaseWasClick
+			and self._lastLeftReleaseTime is not None
+			and now - self._lastLeftReleaseTime <= self._getDoubleClickInterval()
+		)
+		self._lastLeftReleaseWasClick = False
 		mouseHandler.executeMouseEvent(winUser.MOUSEEVENTF_LEFTDOWN, 0, 0)
+		ui.message("Clique esquerdo duplo." if doubleClick else "Clique esquerdo pressionado.")
+		return True
 
-	def _clickButton(self, downFlag, upFlag):
+	def _clickButton(self, downFlag, upFlag, buttonName):
 		mouseHandler.executeMouseEvent(downFlag, 0, 0)
 		mouseHandler.executeMouseEvent(upFlag, 0, 0)
+		now = time.monotonic()
+		lastClick = self._lastSimpleClickAt.get(buttonName)
+		doubleClick = lastClick is not None and now - lastClick <= self._getDoubleClickInterval()
+		self._lastSimpleClickAt[buttonName] = None if doubleClick else now
+		ui.message(f"Clique {buttonName} duplo." if doubleClick else f"Clique {buttonName}.")
+
+	def _announceDragSelection(self):
+		if not self._dragging:
+			return
+		try:
+			obj = api.getMouseObject()
+			states = obj.states or set() if obj else set()
+		except Exception:
+			obj = None
+			states = set()
+		if not obj:
+			ui.message("Não consegui identificar o elemento sob o ponteiro para confirmar a seleção.")
+			return
+		name = " ".join((obj.name or "").split()) or "Elemento sem nome"
+		if controlTypes.State.SELECTED in states:
+			ui.message(f"{name} está selecionado para arrastar.")
+		elif controlTypes.State.SELECTABLE in states:
+			ui.message(f"Não consegui confirmar que {name} foi selecionado para arrastar.")
+		else:
+			ui.message(f"Não consegui confirmar a seleção de {name} para arrastar.")
 
 	@script(gesture="kb:NVDA+alt+numLock+numpadDivide")
 	def script_holdLeftMouseButton(self, gesture):
@@ -319,12 +373,20 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 	@script(gesture="kb:NVDA+alt+numLock+numpadMultiply")
 	def script_middleMouseClick(self, gesture):
 		"""Clicks the middle mouse button."""
-		self._clickButton(winUser.MOUSEEVENTF_MIDDLEDOWN, winUser.MOUSEEVENTF_MIDDLEUP)
+		self._clickButton(
+			winUser.MOUSEEVENTF_MIDDLEDOWN,
+			winUser.MOUSEEVENTF_MIDDLEUP,
+			"do meio",
+		)
 
 	@script(gesture="kb:NVDA+alt+numLock+numpadMinus")
 	def script_rightMouseClick(self, gesture):
 		"""Clicks the right mouse button."""
-		self._clickButton(winUser.MOUSEEVENTF_RIGHTDOWN, winUser.MOUSEEVENTF_RIGHTUP)
+		self._clickButton(
+			winUser.MOUSEEVENTF_RIGHTDOWN,
+			winUser.MOUSEEVENTF_RIGHTUP,
+			"direito",
+		)
 
 	@script(gesture="kb:NVDA+alt+numLockNumpad0")
 	def script_toggleDrag(self, gesture):
@@ -344,10 +406,11 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 				shouldRelease = False
 		if shouldRelease:
 			self._releaseLeftButton()
-			ui.message("Arraste concluído; botão esquerdo liberado.")
+			ui.message("Modo de arrastar e soltar encerrado; botão esquerdo liberado.")
 		else:
 			mouseHandler.executeMouseEvent(winUser.MOUSEEVENTF_LEFTDOWN, 0, 0)
-			ui.message("Arraste iniciado; mova o ponteiro e pressione NVDA+Alt+Numpad 0 para soltar.")
+			ui.message("Modo de arrastar e soltar ativado.")
+			core.callLater(150, self._announceDragSelection)
 
 	@script(gesture="kb:NVDA+alt+numLockNumpad4")
 	def script_moveMouseLeft(self, gesture):
