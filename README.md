@@ -4,13 +4,11 @@
 
 ## Estado validado
 
-O addon move o ponteiro com o teclado em oito direções e anuncia as coordenadas quando solicitado. O NVDA anuncia conteúdo acessível sob o ponteiro e mantém seus comandos nativos para cliques e arraste.
+O usuário testou e validou o estado publicado na [v0.2.1-alpha](https://github.com/concego/mouse-atlas/releases/tag/v0.2.1-alpha): movimento cardinal e diagonal, anúncio de coordenadas, leitura de boa parte dos ícones da área de trabalho e da barra de ferramentas, consulta do tamanho da janela, anúncio do elemento interativo acessível mais próximo e avisos de proximidade das quatro bordas e de entrada/saída da janela de referência.
 
-O usuário testou e validou o comportamento implementado neste estado: movimento cardinal e diagonal, anúncio de coordenadas, leitura de boa parte dos ícones da área de trabalho e da barra de ferramentas, consulta do tamanho da janela, anúncio do elemento interativo acessível mais próximo e avisos de proximidade das quatro bordas da janela. Também há avisos quando o ponteiro entra ou sai da janela de referência.
+As coordenadas sonoras do NVDA fornecem orientação geral da posição do ponteiro. A busca por elementos próximos continua limitada aos objetos que os aplicativos expõem na árvore de acessibilidade.
 
-As coordenadas sonoras do NVDA fornecem orientação geral da posição do ponteiro. Os recursos descritos acima foram validados pelo usuário no estado atual do addon; a busca continua limitada aos elementos que os aplicativos expõem na árvore de acessibilidade.
-
-## Comandos
+## Comandos de navegação e orientação
 
 Os movimentos usam passo atual de 10 pixels por eixo. Nos movimentos diagonais, o ponteiro avança 10 pixels em cada eixo.
 
@@ -28,24 +26,33 @@ Os movimentos usam passo atual de 10 pixels por eixo. Nos movimentos diagonais, 
 
 Ao mover o ponteiro pelos comandos direcionais, o addon avisa quando ele cruza para dentro ou para fora da janela de referência e quando se aproxima de cada borda da janela ou do monitor, dentro da faixa de 20 pixels. Cada aproximação é anunciada uma vez; o aviso pode repetir após afastar-se e aproximar-se novamente.
 
-O Mouse Atlas não implementa cliques. Use os comandos nativos do NVDA para clicar com os botões esquerdo/direito e travar/liberar botões ao arrastar.
+## Ações de mouse em desenvolvimento na `main`
+
+O mapeamento proposto abaixo está implementado no código atual da branch `main`, mas **ainda não faz parte das releases publicadas nem foi testado pelo usuário**:
+
+- `NVDA+Alt+Numpad /`: pressionar o botão esquerdo enquanto a tecla estiver mantida; soltar a tecla libera o botão. Dois toques rápidos enviam dois cliques esquerdos, podendo formar um duplo clique segundo o intervalo configurado no Windows.
+- `NVDA+Alt+Numpad *`: clique do meio.
+- `NVDA+Alt+Numpad -`: clique direito.
+- `NVDA+Alt+Numpad 0`: primeiro pressionamento inicia arraste com o botão esquerdo; mova o ponteiro; segundo pressionamento solta. **Use NumLock ligado** para que Numpad 0 seja distinguido do Numpad Insert, que pode ser a tecla NVDA.
+
+O arraste é uma ação em duas etapas: apertar Numpad 0 para pegar/iniciar e apertar novamente para soltar. Se o addon for descarregado durante um arraste ou enquanto o botão esquerdo estiver mantido, ele tenta liberar o botão.
 
 ## Instalação para testar
 
-O código está em `globalPlugins/mouseAtlas.py` e pode ser carregado pelo Developer Scratchpad:
+A release [v0.2.1-alpha](https://github.com/concego/mouse-atlas/releases/tag/v0.2.1-alpha) inclui o código-fonte validado até a navegação e orientação, não as ações de mouse em desenvolvimento acima. Para testar o código mais recente da branch `main` pelo Developer Scratchpad:
 
 1. No NVDA, habilite o carregamento de código da pasta Developer Scratchpad nas configurações avançadas.
-2. Na pasta Developer Scratchpad, crie `globalPlugins` se necessário e copie para ela `mouseAtlas.py` desta release.
+2. Na pasta Developer Scratchpad, crie `globalPlugins` se necessário e copie para ela `mouseAtlas.py` da branch `main`.
 3. Use **Recarregar plugins** no menu do NVDA.
-4. Use os comandos acima para mover o ponteiro, definir a janela de referência, consultar o elemento próximo e testar as bordas.
+4. Teste primeiro movimentos, orientação e botões esquerdo/médio/direito em uma situação segura; depois teste arraste com um arquivo ou objeto de teste.
 
-Esta release contém o código-fonte para o Developer Scratchpad; **não inclui um pacote `.nvda-addon` instalável**.
+O repositório ainda não fornece um pacote `.nvda-addon` instalável. As ações de clique/arraste em `main` são código de desenvolvimento, não uma release pública validada.
 
 ## Escopo e limitações
 
 A janela de referência usa a área que o NVDA reporta no momento em que ela é definida. Se mover, redimensionar ou maximizar a janela depois, defina o escopo de novo. A busca percorre a árvore de objetos acessíveis da janela, considera papéis interativos conhecidos ou estado `clickable`, ignora objetos invisíveis/fora da tela e limita a busca a 2.000 objetos.
 
-A detecção de proximidade depende dos objetos acessíveis e das áreas fornecidas pelo aplicativo. Elementos desenhados dentro de uma área gráfica sem representação acessível não podem ser descobertos por essa busca. O passo de movimento é fixo em 10 pixels por eixo e os avisos de borda usam uma faixa de 20 pixels; ambos podem ser revisados com base em testes futuros.
+A detecção de proximidade depende dos objetos acessíveis e das áreas fornecidas pelo aplicativo. Elementos desenhados dentro de uma área gráfica sem representação acessível não podem ser descobertos por essa busca. O passo de movimento é fixo em 10 pixels por eixo e os avisos de borda usam uma faixa de 20 pixels.
 
 ## Configurações recomendadas do NVDA
 
@@ -59,11 +66,9 @@ Abra **NVDA → Preferências → Configurações → Mouse**. Os nomes podem va
 
 Em **Apresentação de objetos**, **Anunciar descrições de objetos** e **Anunciar dicas de ferramentas** podem acrescentar descrições/tooltips que o aplicativo forneça, mas também aumentar a fala.
 
-As configurações melhoram a apresentação do que já está acessível; não descobrem elementos gráficos que o aplicativo não expõe como objetos acessíveis.
-
 ## Releases
 
-- [v0.2.1-alpha — prévia pública](https://github.com/concego/mouse-atlas/releases/tag/v0.2.1-alpha): estado validado, com orientações por janela, bordas e proximidade.
+- [v0.2.1-alpha — prévia pública](https://github.com/concego/mouse-atlas/releases/tag/v0.2.1-alpha): estado de navegação e orientação validado pelo usuário.
 - [v0.2.0-alpha — prévia anterior](https://github.com/concego/mouse-atlas/releases/tag/v0.2.0-alpha).
 - [v0.1.0-alpha — primeira prévia](https://github.com/concego/mouse-atlas/releases/tag/v0.1.0-alpha).
 
