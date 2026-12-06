@@ -1,6 +1,5 @@
 # Mouse Atlas experimental prototype for NVDA.
-# Keyboard movement is in physical screen pixels. The step and edge threshold
-# are provisional and should be validated with the user.
+# Movement and edge thresholds are provisional and require user testing.
 
 import math
 
@@ -66,6 +65,41 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		except Exception:
 			return None
 
+	@staticmethod
+	def _statesForObject(obj):
+		try:
+			return obj.states or set()
+		except Exception:
+			return set()
+
+	@staticmethod
+	def _containsPoint(rect, x, y):
+		left, top, right, bottom = rect
+		return left <= x < right and top <= y < bottom
+
+	@staticmethod
+	def _rectIntersects(first, second):
+		return (
+			first[0] < second[2]
+			and first[2] > second[0]
+			and first[1] < second[3]
+			and first[3] > second[1]
+		)
+
+	@staticmethod
+	def _edgesNearPoint(rect, x, y):
+		left, top, right, bottom = rect
+		distances = {
+			"left": x - left,
+			"right": right - 1 - x,
+			"top": y - top,
+			"bottom": bottom - 1 - y,
+		}
+		return {
+			edge: distance for edge, distance in distances.items()
+			if 0 <= distance <= EDGE_WARNING_DISTANCE
+		}
+
 	def _captureScope(self, announce=True):
 		obj = api.getForegroundObject()
 		if not obj:
@@ -79,13 +113,15 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			return False
 		self._scopeObject = obj
 		self._scopeRect = rect
-		self._scopeName = (obj.name or getattr(getattr(obj, "appModule", None), "appName", "janela"))
-		self._scopeInside = None
+		self._scopeName = obj.name or getattr(getattr(obj, "appModule", None), "appName", "janela")
+		x, y = winUser.getCursorPos()
+		self._scopeInside = self._containsPoint(rect, x, y)
 		self._windowNearEdges = set()
 		left, top, right, bottom = rect
 		if announce:
+			relation = "dentro" if self._scopeInside else "fora"
 			ui.message(
-				f"Janela de referência: {self._scopeName}. "
+				f"Janela de referência: {self._scopeName}. Ponteiro {relation} da janela. "
 				f"X {left}, Y {top}; largura {right - left}, altura {bottom - top} pixels."
 			)
 		return True
@@ -110,31 +146,21 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 	def _reportBoundaryTransitions(self, x, y, displays):
 		messages = []
 		if self._scopeRect:
-			left, top, right, bottom = self._scopeRect
-			inside = left <= x < right and top <= y < bottom
+			inside = self._containsPoint(self._scopeRect, x, y)
 			if self._scopeInside is not None and inside != self._scopeInside:
 				if inside:
 					messages.append(f"Entrou na janela de referência: {self._scopeName}.")
 				else:
 					messages.append(f"Saiu da janela de referência: {self._scopeName}.")
 			self._scopeInside = inside
-			nearWindowEdges = set()
-			if inside:
-				distances = {
-					"left": x - left,
-					"right": right - 1 - x,
-					"top": y - top,
-					"bottom": bottom - 1 - y,
-				}
-				nearWindowEdges = {
-					edge for edge, distance in distances.items()
-					if 0 <= distance <= EDGE_WARNING_DISTANCE
-				}
-				newEdges = nearWindowEdges - self._windowNearEdges
-				if newEdges:
-					labels = " e ".join(EDGE_NAMES[edge] for edge in sorted(newEdges))
-					messages.append(f"Perto da borda {labels} da janela de referência.")
-			self._windowNearEdges = nearWindowEdges
+			nearWindowEdges = self._edgesNearPoint(self._scopeRect, x, y) if inside else {}
+			newEdges = set(nearWindowEdges) - self._windowNearEdges
+			if newEdges:
+				edgeInfo = " e ".join(
+					f"{EDGE_NAMES[edge]} ({nearWindowEdges[edge]} px)" for edge in sorted(newEdges)
+				)
+				messages.append(f"Perto da borda {edgeInfo} da janela de referência.")
+			self._windowNearEdges = set(nearWindowEdges)
 		else:
 			self._scopeInside = None
 			self._windowNearEdges = set()
@@ -146,38 +172,28 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			if left <= x < right and top <= y < bottom:
 				currentDisplay = (index, left, top, right, bottom)
 				break
-		nearScreenEdges = set()
+		nearScreenEdges = {}
 		if currentDisplay:
 			index, left, top, right, bottom = currentDisplay
-			distances = {
-				"left": x - left,
-				"right": right - 1 - x,
-				"top": y - top,
-				"bottom": bottom - 1 - y,
-			}
-			nearScreenEdges = {
-				(index, edge) for edge, distance in distances.items()
-				if 0 <= distance <= EDGE_WARNING_DISTANCE
-			}
-			newScreenEdges = nearScreenEdges - self._screenNearEdges
+			screenRect = (left, top, right, bottom)
+			nearScreenEdges = self._edgesNearPoint(screenRect, x, y)
+			newScreenEdges = set(nearScreenEdges) - self._screenNearEdges
 			if newScreenEdges:
-				labels = " e ".join(EDGE_NAMES[edge] for _, edge in sorted(newScreenEdges))
-				messages.append(f"Perto da borda {labels} da tela.")
-		self._screenNearEdges = nearScreenEdges
+				edgeInfo = " e ".join(
+					f"{EDGE_NAMES[edge]} ({nearScreenEdges[edge]} px)"
+					for edge in sorted(newScreenEdges)
+				)
+				messages.append(f"Perto da borda {edgeInfo} da tela.")
+		self._screenNearEdges = set(nearScreenEdges)
 		if messages:
 			ui.message(" ".join(messages))
-
-	@staticmethod
-	def _containsPoint(rect, x, y):
-		left, top, right, bottom = rect
-		return left <= x < right and top <= y < bottom
 
 	@staticmethod
 	def _isInteractive(obj):
 		try:
 			if obj.role in INTERACTIVE_ROLES:
 				return True
-			return controlTypes.State.CLICKABLE in obj.states
+			return controlTypes.State.CLICKABLE in GlobalPlugin._statesForObject(obj)
 		except Exception:
 			return False
 
@@ -212,31 +228,30 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			if not self._isInteractive(obj):
 				continue
 			rect = self._rectForObject(obj)
-			if not rect:
+			if not rect or not self._rectIntersects(rect, self._scopeRect):
+				continue
+			states = self._statesForObject(obj)
+			if controlTypes.State.INVISIBLE in states or controlTypes.State.OFFSCREEN in states:
 				continue
 			left, top, right, bottom = rect
-			if controlTypes.State.INVISIBLE in getattr(obj, "states", set()):
-				continue
-			if controlTypes.State.OFFSCREEN in getattr(obj, "states", set()):
-				continue
 			if self._containsPoint(rect, x, y):
 				area = (right - left) * (bottom - top)
 				if closest is None or closest[0] != 0 or area < closest[1]:
-					closest = (0, area, obj, rect, 0, 0)
+					closest = (0, area, obj, 0, 0)
 				continue
 			nearestX = min(max(x, left), right - 1)
 			nearestY = min(max(y, top), bottom - 1)
 			dx, dy = nearestX - x, nearestY - y
 			distance = math.hypot(dx, dy)
-			if closest is None or closest[0] != 0 and distance < closest[0]:
-				closest = (distance, 0, obj, rect, dx, dy)
+			if closest is None or (closest[0] != 0 and distance < closest[0]):
+				closest = (distance, 0, obj, dx, dy)
 		if not closest:
 			ui.message(
 				"Não encontrei controles interativos acessíveis na janela de referência. "
-				"Árvore examinada: até 2000 objetos."
+				"A busca examina até 2000 objetos."
 			)
 			return
-		distance, _, obj, _, dx, dy = closest
+		distance, _, obj, dx, dy = closest
 		name = " ".join((obj.name or "").split()) or "sem nome"
 		role = getattr(obj.role, "displayString", str(obj.role))
 		if distance == 0:
@@ -245,7 +260,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			direction = self._direction(dx, dy)
 			ui.message(
 				f"Controle acessível mais próximo: {name}, {role}; "
-				f"aproximadamente {round(distance)} pixels {direction}. "
+				f"aproximadamente {round(distance)} pixels {direction}."
 			)
 		if visitedCount >= MAX_OBJECTS_TO_SCAN:
 			ui.message("A busca foi limitada a 2000 objetos.")
