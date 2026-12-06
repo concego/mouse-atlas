@@ -66,8 +66,6 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self._leftButtonStartedAt = None
 		self._lastLeftClickReleaseTime = None
 		self._lastSimpleClickAt = {}
-		self._pendingMouseActions = []
-		self._pendingMouseActionsLock = threading.Lock()
 		inputCore.decide_handleRawKey.register(self._handleRawKey)
 
 	def terminate(self):
@@ -76,8 +74,6 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			shouldReleaseLeft = self._leftButtonHeld or self._dragging
 			self._leftButtonHeld = False
 			self._dragging = False
-		with self._pendingMouseActionsLock:
-			self._pendingMouseActions.clear()
 		if shouldReleaseLeft:
 			mouseHandler.executeMouseEvent(winUser.MOUSEEVENTF_LEFTUP, 0, 0)
 		super().terminate()
@@ -89,19 +85,11 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			with self._buttonStateLock:
 				shouldReleaseLeft = self._leftButtonHeld
 				self._leftButtonHeld = False
-				self._leftButtonStartedAt = None
 			if shouldReleaseLeft:
-				# Track actual mouse events after Alt is released, not keyboard timing.
-				core.callLater(
-					0,
-					self._queueMouseAction,
-					lambda: self._releaseLeftButton(countAsClick=True),
-				)
+				# The raw key hook runs off the NVDA core thread; release on its queue.
+				core.callLater(0, self._releaseLeftButton, True)
 		elif vkCode == winUser.VK_NUMPAD0 and not pressed:
 			self._dragKeyLatched = False
-		elif vkCode in (winUser.VK_MENU, winUser.VK_LMENU, winUser.VK_RMENU) and not pressed:
-			# Never send mouse input while Alt is held: Windows treats it as Alt-click.
-			core.callLater(0, self._flushPendingMouseActions)
 		return True
 
 	@staticmethod
@@ -321,28 +309,6 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		except Exception:
 			return 0.5
 
-	def _altIsPressed(self):
-		"""Avoid Windows interpreting addon mouse actions as Alt-clicks."""
-		altKeys = (winUser.VK_MENU, winUser.VK_LMENU, winUser.VK_RMENU)
-		return any(winUser.getAsyncKeyState(key) & 0x8000 for key in altKeys)
-
-	def _queueMouseAction(self, action):
-		if self._altIsPressed():
-			with self._pendingMouseActionsLock:
-				self._pendingMouseActions.append(action)
-			return
-		action()
-
-	def _flushPendingMouseActions(self):
-		if self._altIsPressed():
-			core.callLater(20, self._flushPendingMouseActions)
-			return
-		with self._pendingMouseActionsLock:
-			actions = self._pendingMouseActions
-			self._pendingMouseActions = []
-		for action in actions:
-			action()
-
 	def _releaseLeftButton(self, countAsClick=False):
 		mouseHandler.executeMouseEvent(winUser.MOUSEEVENTF_LEFTUP, 0, 0)
 		if countAsClick:
@@ -355,7 +321,6 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			self._lastLeftClickReleaseTime is not None
 			and now - self._lastLeftClickReleaseTime <= self._getDoubleClickInterval()
 		)
-		self._leftButtonStartedAt = now
 		mouseHandler.executeMouseEvent(winUser.MOUSEEVENTF_LEFTDOWN, 0, 0)
 		ui.message("Clique esquerdo duplo." if doubleClick else "Clique esquerdo pressionado.")
 
@@ -364,8 +329,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			if self._leftButtonHeld or self._dragging:
 				return False
 			self._leftButtonHeld = True
-		self._leftButtonStartedAt = None
-		self._queueMouseAction(self._sendLeftDown)
+		self._sendLeftDown()
 		return True
 
 	def _clickButton(self, downFlag, upFlag, buttonName):
@@ -378,7 +342,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			mouseHandler.executeMouseEvent(upFlag, 0, 0)
 			ui.message(f"Clique {buttonName} duplo." if doubleClick else f"Clique {buttonName}.")
 
-		self._queueMouseAction(performClick)
+		performClick()
 
 	def _announceDragSelection(self):
 		if not self._dragging:
@@ -400,12 +364,12 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		else:
 			ui.message(f"Não consegui confirmar a seleção de {name} para arrastar.")
 
-	@script(gesture="kb:NVDA+alt+numLock+numpadDivide")
+	@script(gesture="kb:NVDA+numLock+numpadDivide")
 	def script_holdLeftMouseButton(self, gesture):
 		"""Holds the left mouse button until the numpad divide key is released."""
 		self._pressAndHoldLeftButton()
 
-	@script(gesture="kb:NVDA+alt+numLock+numpadMultiply")
+	@script(gesture="kb:NVDA+numLock+numpadMultiply")
 	def script_middleMouseClick(self, gesture):
 		"""Clicks the middle mouse button."""
 		self._clickButton(
@@ -414,7 +378,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			"do meio",
 		)
 
-	@script(gesture="kb:NVDA+alt+numLock+numpadMinus")
+	@script(gesture="kb:NVDA+numLock+numpadMinus")
 	def script_rightMouseClick(self, gesture):
 		"""Clicks the right mouse button."""
 		self._clickButton(
@@ -423,7 +387,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			"direito",
 		)
 
-	@script(gesture="kb:NVDA+alt+numLockNumpad0")
+	@script(gesture="kb:NVDA+numLockNumpad0")
 	def script_toggleDrag(self, gesture):
 		"""Presses or releases the left button to perform drag and drop."""
 		if self._dragKeyLatched:
@@ -443,58 +407,58 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			def finishDrag():
 				self._releaseLeftButton(countAsClick=False)
 				ui.message("Modo de arrastar e soltar encerrado; botão esquerdo liberado.")
-			self._queueMouseAction(finishDrag)
+			finishDrag()
 		else:
 			def startDrag():
 				mouseHandler.executeMouseEvent(winUser.MOUSEEVENTF_LEFTDOWN, 0, 0)
 				ui.message("Modo de arrastar e soltar ativado.")
 				core.callLater(150, self._announceDragSelection)
-			self._queueMouseAction(startDrag)
+			startDrag()
 
-	@script(gesture="kb:NVDA+alt+numLockNumpad4")
+	@script(gesture="kb:NVDA+numLockNumpad4")
 	def script_moveMouseLeft(self, gesture):
 		self._moveMouse(-1, 0)
 
-	@script(gesture="kb:NVDA+alt+numLockNumpad6")
+	@script(gesture="kb:NVDA+numLockNumpad6")
 	def script_moveMouseRight(self, gesture):
 		self._moveMouse(1, 0)
 
-	@script(gesture="kb:NVDA+alt+numLockNumpad8")
+	@script(gesture="kb:NVDA+numLockNumpad8")
 	def script_moveMouseUp(self, gesture):
 		self._moveMouse(0, -1)
 
-	@script(gesture="kb:NVDA+alt+numLockNumpad2")
+	@script(gesture="kb:NVDA+numLockNumpad2")
 	def script_moveMouseDown(self, gesture):
 		self._moveMouse(0, 1)
 
-	@script(gesture="kb:NVDA+alt+numLockNumpad7")
+	@script(gesture="kb:NVDA+numLockNumpad7")
 	def script_moveMouseNorthwest(self, gesture):
 		self._moveMouse(-1, -1)
 
-	@script(gesture="kb:NVDA+alt+numLockNumpad9")
+	@script(gesture="kb:NVDA+numLockNumpad9")
 	def script_moveMouseNortheast(self, gesture):
 		self._moveMouse(1, -1)
 
-	@script(gesture="kb:NVDA+alt+numLockNumpad1")
+	@script(gesture="kb:NVDA+numLockNumpad1")
 	def script_moveMouseSouthwest(self, gesture):
 		self._moveMouse(-1, 1)
 
-	@script(gesture="kb:NVDA+alt+numLockNumpad3")
+	@script(gesture="kb:NVDA+numLockNumpad3")
 	def script_moveMouseSoutheast(self, gesture):
 		self._moveMouse(1, 1)
 
-	@script(gesture="kb:NVDA+alt+numLockNumpad5")
+	@script(gesture="kb:NVDA+numLockNumpad5")
 	def script_reportMousePosition(self, gesture):
 		"""Reports current coordinates of the pointer."""
 		x, y = winUser.getCursorPos()
 		ui.message(f"Ponteiro: X {x}, Y {y}")
 
-	@script(gesture="kb:NVDA+alt+numLock+numpadPlus")
+	@script(gesture="kb:NVDA+numLock+numpadPlus")
 	def script_setWindowScope(self, gesture):
 		"""Sets the current foreground window as the reference scope."""
 		self._captureScope(announce=True)
 
-	@script(gesture="kb:NVDA+alt+numpadEnter")
+	@script(gesture="kb:NVDA+numpadDecimal")
 	def script_reportNearestInteractive(self, gesture):
 		"""Reports the nearest accessible interactive object in the reference window."""
 		self._reportNearestInteractive()
