@@ -2,10 +2,13 @@
 # Movement and edge thresholds are provisional and require user testing.
 
 import math
+import threading
 
 import api
 import controlTypes
+import core
 import globalPluginHandler
+import inputCore
 import mouseHandler
 import ui
 import winUser
@@ -54,6 +57,35 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self._scopeInside = None
 		self._windowNearEdges = set()
 		self._screenNearEdges = set()
+		self._buttonStateLock = threading.Lock()
+		self._leftButtonHeld = False
+		self._dragging = False
+		self._dragKeyLatched = False
+		inputCore.decide_handleRawKey.register(self._handleRawKey)
+
+	def terminate(self):
+		inputCore.decide_handleRawKey.unregister(self._handleRawKey)
+		with self._buttonStateLock:
+			shouldReleaseLeft = self._leftButtonHeld or self._dragging
+			self._leftButtonHeld = False
+			self._dragging = False
+		if shouldReleaseLeft:
+			mouseHandler.executeMouseEvent(winUser.MOUSEEVENTF_LEFTUP, 0, 0)
+		super().terminate()
+
+	def _handleRawKey(self, vkCode, scanCode, extended, pressed, injected):
+		if injected:
+			return True
+		if vkCode == winUser.VK_DIVIDE and not pressed:
+			with self._buttonStateLock:
+				shouldReleaseLeft = self._leftButtonHeld
+				self._leftButtonHeld = False
+			if shouldReleaseLeft:
+				# The raw keyboard hook runs off the NVDA core thread.
+				core.callLater(0, self._releaseLeftButton)
+		elif vkCode == winUser.VK_NUMPAD0 and not pressed:
+			self._dragKeyLatched = False
+		return True
 
 	@staticmethod
 	def _rectForObject(obj):
@@ -264,6 +296,58 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			)
 		if visitedCount >= MAX_OBJECTS_TO_SCAN:
 			ui.message("A busca foi limitada a 2000 objetos.")
+
+	def _releaseLeftButton(self):
+		mouseHandler.executeMouseEvent(winUser.MOUSEEVENTF_LEFTUP, 0, 0)
+
+	def _pressAndHoldLeftButton(self):
+		with self._buttonStateLock:
+			if self._leftButtonHeld or self._dragging:
+				return
+			self._leftButtonHeld = True
+		mouseHandler.executeMouseEvent(winUser.MOUSEEVENTF_LEFTDOWN, 0, 0)
+
+	def _clickButton(self, downFlag, upFlag):
+		mouseHandler.executeMouseEvent(downFlag, 0, 0)
+		mouseHandler.executeMouseEvent(upFlag, 0, 0)
+
+	@script(gesture="kb:NVDA+alt+numpadDivide")
+	def script_holdLeftMouseButton(self, gesture):
+		"""Holds the left mouse button until the numpad divide key is released."""
+		self._pressAndHoldLeftButton()
+
+	@script(gesture="kb:NVDA+alt+numpadMultiply")
+	def script_middleMouseClick(self, gesture):
+		"""Clicks the middle mouse button."""
+		self._clickButton(winUser.MOUSEEVENTF_MIDDLEDOWN, winUser.MOUSEEVENTF_MIDDLEUP)
+
+	@script(gesture="kb:NVDA+alt+numpadMinus")
+	def script_rightMouseClick(self, gesture):
+		"""Clicks the right mouse button."""
+		self._clickButton(winUser.MOUSEEVENTF_RIGHTDOWN, winUser.MOUSEEVENTF_RIGHTUP)
+
+	@script(gesture="kb:NVDA+alt+numLockNumpad0")
+	def script_toggleDrag(self, gesture):
+		"""Presses or releases the left button to perform drag and drop."""
+		if self._dragKeyLatched:
+			return
+		self._dragKeyLatched = True
+		with self._buttonStateLock:
+			if self._leftButtonHeld:
+				ui.message("Solte a tecla de clique esquerdo antes de iniciar o arraste.")
+				return
+			if self._dragging:
+				self._dragging = False
+				shouldRelease = True
+			else:
+				self._dragging = True
+				shouldRelease = False
+		if shouldRelease:
+			self._releaseLeftButton()
+			ui.message("Arraste concluído; botão esquerdo liberado.")
+		else:
+			mouseHandler.executeMouseEvent(winUser.MOUSEEVENTF_LEFTDOWN, 0, 0)
+			ui.message("Arraste iniciado; mova o ponteiro e pressione NVDA+Alt+Numpad 0 para soltar.")
 
 	@script(gesture="kb:NVDA+alt+numpad4")
 	def script_moveMouseLeft(self, gesture):
