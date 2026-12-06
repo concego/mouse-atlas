@@ -1,0 +1,131 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pt_BR\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Could not identify the foreground window."
+msgstr "Não consegui identificar a janela em primeiro plano."
+
+msgid "The foreground window did not provide a usable screen area."
+msgstr "A janela em primeiro plano não forneceu uma área de tela utilizável."
+
+msgid "window"
+msgstr "janela"
+
+msgid "left"
+msgstr "esquerda"
+
+msgid "right"
+msgstr "direita"
+
+msgid "top"
+msgstr "superior"
+
+msgid "bottom"
+msgstr "inferior"
+
+msgid "inside"
+msgstr "dentro"
+
+msgid "outside"
+msgstr "fora"
+
+msgid "Reference window: %(name)s. Pointer %(relation)s the window. X %(left)d, Y %(top)d; width %(width)d, height %(height)d pixels."
+msgstr "Janela de referência: %(name)s. Ponteiro %(relation)s da janela. X %(left)d, Y %(top)d; largura %(width)d, altura %(height)d pixels."
+
+msgid "Entered reference window: %s."
+msgstr "Entrou na janela de referência: %s."
+
+msgid "Left reference window: %s."
+msgstr "Saiu da janela de referência: %s."
+
+msgid "%(edge)s (%(distance)d px)"
+msgstr "%(edge)s (%(distance)d px)"
+
+msgid " and "
+msgstr " e "
+
+msgid "Near the %s edge of the reference window."
+msgstr "Perto da borda %s da janela de referência."
+
+msgid "Near the %s edge of the screen."
+msgstr "Perto da borda %s da tela."
+
+msgid "above"
+msgstr "acima"
+
+msgid "below"
+msgstr "abaixo"
+
+msgid "to the left"
+msgstr "à esquerda"
+
+msgid "to the right"
+msgstr "à direita"
+
+msgid "here"
+msgstr "aqui"
+
+msgid "Set a reference window before searching for controls."
+msgstr "Defina uma janela de referência antes de procurar controles."
+
+msgid "No accessible interactive controls were found in the reference window. The search examines up to 2000 objects."
+msgstr "Não encontrei controles interativos acessíveis na janela de referência. A busca examina até 2000 objetos."
+
+msgid "unnamed"
+msgstr "sem nome"
+
+msgid "Pointer is over %(name)s, %(role)s."
+msgstr "O ponteiro está sobre %(name)s, %(role)s."
+
+msgid "Nearest accessible control: %(name)s, %(role)s; about %(distance)d pixels %(direction)s."
+msgstr "Controle acessível mais próximo: %(name)s, %(role)s; aproximadamente %(distance)d pixels %(direction)s."
+
+msgid "The search was limited to 2000 objects."
+msgstr "A busca foi limitada a 2000 objetos."
+
+msgid "Double left click."
+msgstr "Clique esquerdo duplo."
+
+msgid "Left click pressed."
+msgstr "Clique esquerdo pressionado."
+
+msgid "Double click: %s."
+msgstr "Clique duplo: %s."
+
+msgid "Click: %s."
+msgstr "Clique: %s."
+
+msgid "middle button"
+msgstr "botão do meio"
+
+msgid "Could not identify the object under the pointer to confirm selection."
+msgstr "Não consegui identificar o elemento sob o ponteiro para confirmar a seleção."
+
+msgid "Unnamed item"
+msgstr "Elemento sem nome"
+
+msgid "%s is selected for dragging."
+msgstr "%s está selecionado para arrastar."
+
+msgid "Could not confirm that %s was selected for dragging."
+msgstr "Não consegui confirmar que %s foi selecionado para arrastar."
+
+msgid "Could not confirm selection of %s for dragging."
+msgstr "Não consegui confirmar a seleção de %s para arrastar."
+
+msgid "Release the held left-click key before starting a drag."
+msgstr "Solte a tecla de clique esquerdo antes de iniciar o arraste."
+
+msgid "Drag-and-drop mode ended; left button released."
+msgstr "Modo de arrastar e soltar encerrado; botão esquerdo liberado."
+
+msgid "Drag-and-drop mode started."
+msgstr "Modo de arrastar e soltar ativado."
+
+msgid "Pointer: X %d, Y %d"
+msgstr "Ponteiro: X %d, Y %d"
+
+msgid "right button"
+msgstr "botão direito"

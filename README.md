@@ -10,7 +10,7 @@ Mouse Atlas foi criado pela equipe ECJ (Eu Concego Jogar).
 
 A distribuição oficial do Mouse Atlas é e será gratuita para quem usa o complemento. Os links oficiais do projeto são o [repositório no GitHub](https://github.com/concego/mouse-atlas) e a página de [releases oficiais](https://github.com/concego/mouse-atlas/releases). Não é necessário pagar ao autor para obter arquivos publicados nesses canais. Se alguém oferecer uma cópia como se fosse uma venda oficial do Mouse Atlas, essa cobrança não é feita nem autorizada pelo projeto; confira sempre os links acima.
 
-No momento, as releases contêm código-fonte, mas ainda não incluem um pacote instalável `.nvda-addon`. A licença do complemento também ainda está em avaliação. Este aviso registra a política de distribuição gratuita do autor, mas não substitui a licença nem, por si só, proíbe a redistribuição comercial por terceiros; isso dependerá dos termos da licença escolhida.
+A ECJ disponibiliza gratuitamente as cópias oficiais do Mouse Atlas nos links acima. O complemento usa a GNU GPL versão 2 para compatibilidade com o ecossistema de complementos do NVDA. A GPL permite redistribuição comercial por terceiros, desde que cumpram seus termos; este aviso comunica a distribuição gratuita oficial e não altera a licença.
 
 ## MVP funcional e uso diário
 
@@ -19,6 +19,8 @@ Anderson considera o MVP do Mouse Atlas pronto e funcional. As validações e os
 Com NumLock ligado e os comandos `NVDA+Numpad`, a navegação, os cliques e a consulta da janela de referência foram testados manualmente por Anderson no NVDA real. As coordenadas sonoras do NVDA orientam a posição do ponteiro; a busca por elementos próximos depende dos objetos que o aplicativo expõe na árvore de acessibilidade.
 
 O arraste foi concluído duas vezes no Explorador de Arquivos, movendo um arquivo para a pasta Destino e confirmando sua chegada. O addon pode informar que não conseguiu confirmar a seleção: essa fala não determina, por si só, se a operação foi concluída. Confira o resultado usando as informações acessíveis do aplicativo. Os detalhes técnicos desse teste estão em [Observações técnicas de desenvolvimento e validação](#observacoes-tecnicas-de-desenvolvimento-e-validacao).
+
+O pacote instalável inicial é preparado para **NVDA 2026.3.2 ou mais recente**, que é a versão usada nos testes. Não houve testes em versões anteriores, então o projeto não declara compatibilidade com elas. A ajuda incluída no complemento está disponível em inglês e português do Brasil.
 
 ## Comandos de navegação e orientação
 
@@ -66,14 +68,14 @@ Ao iniciar o arraste, o addon anuncia a entrada no modo e consulta o objeto aces
 
 ## Instalação para testar
 
-A release [v0.2.2-alpha](https://github.com/concego/mouse-atlas/releases/tag/v0.2.2-alpha) inclui o código-fonte atual, com navegação, orientação e ações de mouse. A validação descrita acima foi manual, no NVDA real. Para carregar o código pelo Developer Scratchpad:
+A release [v0.2.3-alpha](https://github.com/concego/mouse-atlas/releases/tag/v0.2.3-alpha) disponibiliza o pacote instalável `mouseAtlas-0.2.3.nvda-addon`, além do código-fonte. Baixe o arquivo `.nvda-addon` na seção Assets da release e abra-o para iniciar a instalação no NVDA. O pacote declara NVDA 2026.3.2 como versão mínima e última versão testada; não declara compatibilidade com versões anteriores.
+
+A ajuda integrada ao complemento inclui versões em inglês e português do Brasil. Para testar o código diretamente pelo Developer Scratchpad:
 
 1. No NVDA, habilite o carregamento de código da pasta Developer Scratchpad nas configurações avançadas.
 2. Na pasta Developer Scratchpad, crie `globalPlugins` se necessário e copie para ela `mouseAtlas.py` da branch `main`.
 3. Use **Recarregar plugins** no menu do NVDA.
-4. Deixe o NumLock ligado e use como tecla NVDA o Insert separado (extended Insert) ou Caps Lock — não o Numpad Insert. Todos os comandos do Mouse Atlas seguem `NVDA+Numpad`; a consulta do elemento próximo usa Numpad Decimal porque Numpad Enter já tem uma função no NVDA. A validação descrita neste README foi feita manualmente no NVDA real.
-
-O repositório ainda não fornece um pacote `.nvda-addon` instalável; o código-fonte é carregado pelo Developer Scratchpad.
+4. Deixe o NumLock ligado e use como tecla NVDA o Insert separado (extended Insert) ou Caps Lock — não o Numpad Insert. Todos os comandos seguem `NVDA+Numpad`; a consulta do elemento próximo usa Numpad Decimal porque Numpad Enter já tem uma função no NVDA. Fora do pacote instalado, os anúncios ficam no idioma-base inglês.
 
 ## Escopo e limitações
 
@@ -95,6 +97,7 @@ Em **Apresentação de objetos**, **Anunciar descrições de objetos** e **Anunc
 
 ## Releases
 
+- [v0.2.3-alpha — pacote instalável e ajuda bilíngue](https://github.com/concego/mouse-atlas/releases/tag/v0.2.3-alpha): pacote `.nvda-addon`, manifesto com NVDA 2026.3.2 mínimo/testado, interface localizada em pt_BR e ajuda em inglês/português do Brasil.
 - [v0.2.2-alpha — MVP funcional](https://github.com/concego/mouse-atlas/releases/tag/v0.2.2-alpha): navegação, cliques e consulta da janela de referência validados no NVDA real; arraste concluído duas vezes no Explorador de Arquivos. As observações técnicas e os cenários ainda não testados estão discriminados nas notas da prévia.
 - [v0.2.1-alpha — prévia pública](https://github.com/concego/mouse-atlas/releases/tag/v0.2.1-alpha): estado de navegação e orientação validado pelo usuário.
 - [v0.2.0-alpha — prévia anterior](https://github.com/concego/mouse-atlas/releases/tag/v0.2.0-alpha).

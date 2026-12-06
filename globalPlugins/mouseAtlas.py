@@ -6,6 +6,7 @@ import math
 import threading
 import time
 
+import addonHandler
 import api
 import controlTypes
 import core
@@ -16,6 +17,13 @@ import ui
 import winUser
 import wx
 from scriptHandler import script
+
+
+try:
+	addonHandler.initTranslation()
+except addonHandler.AddonError:
+	# Developer Scratchpad code is not registered as an installed add-on.
+	_ = lambda message: message
 
 
 STEP_SIZE = 10
@@ -43,10 +51,10 @@ INTERACTIVE_ROLES = {
 }
 
 EDGE_NAMES = {
-	"left": "esquerda",
-	"right": "direita",
-	"top": "superior",
-	"bottom": "inferior",
+	"left": _("left"),
+	"right": _("right"),
+	"top": _("top"),
+	"bottom": _("bottom"),
 }
 
 
@@ -141,26 +149,23 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		obj = api.getForegroundObject()
 		if not obj:
 			if announce:
-				ui.message("Não consegui identificar a janela em primeiro plano.")
+				ui.message(_("Could not identify the foreground window."))
 			return False
 		rect = self._rectForObject(obj)
 		if not rect:
 			if announce:
-				ui.message("A janela em primeiro plano não forneceu uma área de tela utilizável.")
+				ui.message(_("The foreground window did not provide a usable screen area."))
 			return False
 		self._scopeObject = obj
 		self._scopeRect = rect
-		self._scopeName = obj.name or getattr(getattr(obj, "appModule", None), "appName", "janela")
+		self._scopeName = obj.name or getattr(getattr(obj, "appModule", None), "appName", _("window"))
 		x, y = winUser.getCursorPos()
 		self._scopeInside = self._containsPoint(rect, x, y)
 		self._windowNearEdges = set()
 		left, top, right, bottom = rect
 		if announce:
-			relation = "dentro" if self._scopeInside else "fora"
-			ui.message(
-				f"Janela de referência: {self._scopeName}. Ponteiro {relation} da janela. "
-				f"X {left}, Y {top}; largura {right - left}, altura {bottom - top} pixels."
-			)
+			relation = _("inside") if self._scopeInside else _("outside")
+			ui.message(_("Reference window: %(name)s. Pointer %(relation)s the window. X %(left)d, Y %(top)d; width %(width)d, height %(height)d pixels.") % {"name": self._scopeName, "relation": relation, "left": left, "top": top, "width": right - left, "height": bottom - top})
 		return True
 
 	def _ensureScope(self):
@@ -186,17 +191,17 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			inside = self._containsPoint(self._scopeRect, x, y)
 			if self._scopeInside is not None and inside != self._scopeInside:
 				if inside:
-					messages.append(f"Entrou na janela de referência: {self._scopeName}.")
+					messages.append(_("Entered reference window: %s.") % self._scopeName)
 				else:
-					messages.append(f"Saiu da janela de referência: {self._scopeName}.")
+					messages.append(_("Left reference window: %s.") % self._scopeName)
 			self._scopeInside = inside
 			nearWindowEdges = self._edgesNearPoint(self._scopeRect, x, y) if inside else {}
 			newEdges = set(nearWindowEdges) - self._windowNearEdges
 			if newEdges:
-				edgeInfo = " e ".join(
-					f"{EDGE_NAMES[edge]} ({nearWindowEdges[edge]} px)" for edge in sorted(newEdges)
+				edgeInfo = _(" and ").join(
+					_("%(edge)s (%(distance)d px)") % {"edge": EDGE_NAMES[edge], "distance": nearWindowEdges[edge]} for edge in sorted(newEdges)
 				)
-				messages.append(f"Perto da borda {edgeInfo} da janela de referência.")
+				messages.append(_("Near the %s edge of the reference window.") % edgeInfo)
 			self._windowNearEdges = set(nearWindowEdges)
 		else:
 			self._scopeInside = None
@@ -216,11 +221,11 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			nearScreenEdges = self._edgesNearPoint(screenRect, x, y)
 			newScreenEdges = set(nearScreenEdges) - self._screenNearEdges
 			if newScreenEdges:
-				edgeInfo = " e ".join(
-					f"{EDGE_NAMES[edge]} ({nearScreenEdges[edge]} px)"
+				edgeInfo = _(" and ").join(
+					_("%(edge)s (%(distance)d px)") % {"edge": EDGE_NAMES[edge], "distance": nearScreenEdges[edge]}
 					for edge in sorted(newScreenEdges)
 				)
-				messages.append(f"Perto da borda {edgeInfo} da tela.")
+				messages.append(_("Near the %s edge of the screen.") % edgeInfo)
 		self._screenNearEdges = set(nearScreenEdges)
 		if messages:
 			ui.message(" ".join(messages))
@@ -236,14 +241,14 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
 	@staticmethod
 	def _direction(dx, dy):
-		vertical = "acima" if dy < 0 else "abaixo" if dy > 0 else ""
-		horizontal = "à esquerda" if dx < 0 else "à direita" if dx > 0 else ""
-		return " e ".join(part for part in (vertical, horizontal) if part) or "aqui"
+		vertical = _("above") if dy < 0 else _("below") if dy > 0 else ""
+		horizontal = _("to the left") if dx < 0 else _("to the right") if dx > 0 else ""
+		return _(" and ").join(part for part in (vertical, horizontal) if part) or _("here")
 
 	def _reportNearestInteractive(self):
 		self._ensureScope()
 		if not self._scopeObject or not self._scopeRect:
-			ui.message("Defina uma janela de referência antes de procurar controles.")
+			ui.message(_("Set a reference window before searching for controls."))
 			return
 		x, y = winUser.getCursorPos()
 		stack = [self._scopeObject]
@@ -284,23 +289,19 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 				closest = (distance, 0, obj, dx, dy)
 		if not closest:
 			ui.message(
-				"Não encontrei controles interativos acessíveis na janela de referência. "
-				"A busca examina até 2000 objetos."
+				_("No accessible interactive controls were found in the reference window. The search examines up to 2000 objects.")
 			)
 			return
 		distance, _, obj, dx, dy = closest
-		name = " ".join((obj.name or "").split()) or "sem nome"
+		name = " ".join((obj.name or "").split()) or _("unnamed")
 		role = getattr(obj.role, "displayString", str(obj.role))
 		if distance == 0:
-			ui.message(f"O ponteiro está sobre {name}, {role}.")
+			ui.message(_("Pointer is over %(name)s, %(role)s.") % {"name": name, "role": role})
 		else:
 			direction = self._direction(dx, dy)
-			ui.message(
-				f"Controle acessível mais próximo: {name}, {role}; "
-				f"aproximadamente {round(distance)} pixels {direction}."
-			)
+			ui.message(_("Nearest accessible control: %(name)s, %(role)s; about %(distance)d pixels %(direction)s.") % {"name": name, "role": role, "distance": round(distance), "direction": direction})
 		if visitedCount >= MAX_OBJECTS_TO_SCAN:
-			ui.message("A busca foi limitada a 2000 objetos.")
+			ui.message(_("The search was limited to 2000 objects."))
 
 	@staticmethod
 	def _getDoubleClickInterval():
@@ -322,7 +323,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			and now - self._lastLeftClickReleaseTime <= self._getDoubleClickInterval()
 		)
 		mouseHandler.executeMouseEvent(winUser.MOUSEEVENTF_LEFTDOWN, 0, 0)
-		ui.message("Clique esquerdo duplo." if doubleClick else "Clique esquerdo pressionado.")
+		ui.message(_("Double left click.") if doubleClick else _("Left click pressed."))
 
 	def _pressAndHoldLeftButton(self):
 		with self._buttonStateLock:
@@ -340,7 +341,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			self._lastSimpleClickAt[buttonName] = None if doubleClick else now
 			mouseHandler.executeMouseEvent(downFlag, 0, 0)
 			mouseHandler.executeMouseEvent(upFlag, 0, 0)
-			ui.message(f"Clique {buttonName} duplo." if doubleClick else f"Clique {buttonName}.")
+			ui.message(_("Double click: %s.") % buttonName if doubleClick else _("Click: %s.") % buttonName)
 
 		performClick()
 
@@ -354,15 +355,15 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			obj = None
 			states = set()
 		if not obj:
-			ui.message("Não consegui identificar o elemento sob o ponteiro para confirmar a seleção.")
+			ui.message(_("Could not identify the object under the pointer to confirm selection."))
 			return
-		name = " ".join((obj.name or "").split()) or "Elemento sem nome"
+		name = " ".join((obj.name or "").split()) or _("Unnamed item")
 		if controlTypes.State.SELECTED in states:
-			ui.message(f"{name} está selecionado para arrastar.")
+			ui.message(_("%s is selected for dragging.") % name)
 		elif controlTypes.State.SELECTABLE in states:
-			ui.message(f"Não consegui confirmar que {name} foi selecionado para arrastar.")
+			ui.message(_("Could not confirm that %s was selected for dragging.") % name)
 		else:
-			ui.message(f"Não consegui confirmar a seleção de {name} para arrastar.")
+			ui.message(_("Could not confirm selection of %s for dragging.") % name)
 
 	@script(gesture="kb:NVDA+numLock+numpadDivide")
 	def script_holdLeftMouseButton(self, gesture):
@@ -375,7 +376,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self._clickButton(
 			winUser.MOUSEEVENTF_MIDDLEDOWN,
 			winUser.MOUSEEVENTF_MIDDLEUP,
-			"do meio",
+			_("middle button"),
 		)
 
 	@script(gesture="kb:NVDA+numLock+numpadMinus")
@@ -384,7 +385,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self._clickButton(
 			winUser.MOUSEEVENTF_RIGHTDOWN,
 			winUser.MOUSEEVENTF_RIGHTUP,
-			"direito",
+			_("right button"),
 		)
 
 	@script(gesture="kb:NVDA+numLockNumpad0")
@@ -395,7 +396,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self._dragKeyLatched = True
 		with self._buttonStateLock:
 			if self._leftButtonHeld:
-				ui.message("Solte a tecla de clique esquerdo antes de iniciar o arraste.")
+				ui.message(_("Release the held left-click key before starting a drag."))
 				return
 			if self._dragging:
 				self._dragging = False
@@ -406,12 +407,12 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		if shouldRelease:
 			def finishDrag():
 				self._releaseLeftButton(countAsClick=False)
-				ui.message("Modo de arrastar e soltar encerrado; botão esquerdo liberado.")
+				ui.message(_("Drag-and-drop mode ended; left button released."))
 			finishDrag()
 		else:
 			def startDrag():
 				mouseHandler.executeMouseEvent(winUser.MOUSEEVENTF_LEFTDOWN, 0, 0)
-				ui.message("Modo de arrastar e soltar ativado.")
+				ui.message(_("Drag-and-drop mode started."))
 				core.callLater(150, self._announceDragSelection)
 			startDrag()
 
@@ -451,7 +452,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 	def script_reportMousePosition(self, gesture):
 		"""Reports current coordinates of the pointer."""
 		x, y = winUser.getCursorPos()
-		ui.message(f"Ponteiro: X {x}, Y {y}")
+		ui.message(_("Pointer: X %d, Y %d") % (x, y))
 
 	@script(gesture="kb:NVDA+numLock+numpadPlus")
 	def script_setWindowScope(self, gesture):

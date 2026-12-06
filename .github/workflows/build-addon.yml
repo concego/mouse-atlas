@@ -1,0 +1,76 @@
+name: Build NVDA add-on
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Build installable add-on
+        run: python tools/build_addon.py
+      - name: Validate package structure
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          package = next(Path("dist").glob("*.nvda-addon"))
+          with ZipFile(package) as archive:
+              names = set(archive.namelist())
+              required = {
+                  "manifest.ini",
+                  "COPYING.txt",
+                  "globalPlugins/mouseAtlas.py",
+                  "doc/en/readme.html",
+                  "doc/pt_BR/readme.html",
+                  "locale/pt_BR/LC_MESSAGES/nvda.mo",
+              }
+              missing = required - names
+              if missing:
+                  raise SystemExit(f"Missing package files: {sorted(missing)}")
+              bad = archive.testzip()
+              if bad:
+                  raise SystemExit(f"Corrupt member: {bad}")
+          print(f"Validated {package} ({package.stat().st_size} bytes)")
+          PY
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mouse-atlas-nvda-addon
+          path: dist/*.nvda-addon
+          if-no-files-found: error
+          retention-days: 30
+
+  publish-release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download built add-on
+        uses: actions/download-artifact@v4
+        with:
+          name: mouse-atlas-nvda-addon
+          path: dist
+      - name: Publish GitHub pre-release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.nvda-addon
+          body_path: changelog.md
+          prerelease: true
+          fail_on_unmatched_files: true
