@@ -10,6 +10,8 @@ As coordenadas sonoras do NVDA fornecem orientação geral da posição do ponte
 
 ## Comandos de navegação e orientação
 
+**Use o addon com o NumLock ligado.** Todos os comandos do Mouse Atlas seguem esse padrão, inclusive os de movimento, consulta, clique e arraste; não é preciso alternar o NumLock entre ações. Os símbolos `/`, `*`, `-` e `+` também usam a identificação de tecla do NVDA com NumLock ativo.
+
 Os movimentos usam passo atual de 10 pixels por eixo. Nos movimentos diagonais, o ponteiro avança 10 pixels em cada eixo.
 
 - `NVDA+Alt+Numpad 4`: mover para a esquerda;
@@ -28,12 +30,12 @@ Ao mover o ponteiro pelos comandos direcionais, o addon avisa quando ele cruza p
 
 ## Ações de mouse em desenvolvimento na `main`
 
-O mapeamento proposto abaixo está implementado no código atual da branch `main`, mas **ainda não faz parte das releases publicadas nem foi testado pelo usuário**:
+O mapeamento proposto abaixo está implementado no código atual da branch `main`, mas **ainda não faz parte das releases publicadas nem foi testado pelo usuário**. Use NumLock ligado também nestas combinações:
 
 - `NVDA+Alt+Numpad /`: pressionar o botão esquerdo enquanto a tecla estiver mantida; soltar a tecla libera o botão. Dois toques rápidos enviam dois cliques esquerdos, podendo formar um duplo clique segundo o intervalo configurado no Windows.
 - `NVDA+Alt+Numpad *`: clique do meio.
 - `NVDA+Alt+Numpad -`: clique direito.
-- `NVDA+Alt+Numpad 0`: primeiro pressionamento inicia arraste com o botão esquerdo; mova o ponteiro; segundo pressionamento solta. **Use NumLock ligado** para que Numpad 0 seja distinguido do Numpad Insert, que pode ser a tecla NVDA.
+- `NVDA+Alt+Numpad 0`: primeiro pressionamento inicia arraste com o botão esquerdo; mova o ponteiro; segundo pressionamento solta. Numpad 0 é reconhecido pelo addon nesse padrão de NumLock ligado.
 
 O arraste é uma ação em duas etapas: apertar Numpad 0 para pegar/iniciar e apertar novamente para soltar. Se o addon for descarregado durante um arraste ou enquanto o botão esquerdo estiver mantido, ele tenta liberar o botão.
 
@@ -44,7 +46,7 @@ A release [v0.2.1-alpha](https://github.com/concego/mouse-atlas/releases/tag/v0.
 1. No NVDA, habilite o carregamento de código da pasta Developer Scratchpad nas configurações avançadas.
 2. Na pasta Developer Scratchpad, crie `globalPlugins` se necessário e copie para ela `mouseAtlas.py` da branch `main`.
 3. Use **Recarregar plugins** no menu do NVDA.
-4. Teste primeiro movimentos, orientação e botões esquerdo/médio/direito em uma situação segura; depois teste arraste com um arquivo ou objeto de teste.
+4. Deixe o NumLock ligado. Teste primeiro movimentos, orientação e botões esquerdo/médio/direito em uma situação segura; depois teste arraste com um arquivo ou objeto de teste.
 
 O repositório ainda não fornece um pacote `.nvda-addon` instalável. As ações de clique/arraste em `main` são código de desenvolvimento, não uma release pública validada.
 
