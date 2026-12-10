@@ -1,9 +1,7 @@
-## Mouse Atlas 0.2.3-alpha
+## Mouse Atlas 0.2.4-alpha
 
-- Primeira versão instalável do complemento para NVDA.
-- NumLock ligado e comandos padronizados em NVDA+Numpad.
-- Interface e ajuda inicial em inglês e português do Brasil.
-- Versões mínima e testada declaradas: NVDA 2026.3.2.
-- Distribuição oficial gratuita pela equipe ECJ (Eu Concego Jogar).
+- Corrige o anúncio de um clique esquerdo simples para dizer apenas “Clique esquerdo”, sem “pressionado”.
+- Mantém o anúncio de clique esquerdo duplo quando detectado.
+- Inclui a mesma correção na fala em inglês.
 
-O pacote é uma prévia de desenvolvimento. A validação manual de navegação, cliques, consulta da janela e arraste foi realizada no NVDA 2026.3.2; a instalação deste pacote ainda precisa ser confirmada pelo usuário.
+Prévia de desenvolvimento. A alteração é textual; o fluxo e os eventos de mouse não foram modificados. O pacote continua declarando NVDA 2026.3.2 como mínimo e última versão testada.

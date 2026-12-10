@@ -323,7 +323,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			and now - self._lastLeftClickReleaseTime <= self._getDoubleClickInterval()
 		)
 		mouseHandler.executeMouseEvent(winUser.MOUSEEVENTF_LEFTDOWN, 0, 0)
-		ui.message(_("Double left click.") if doubleClick else _("Left click pressed."))
+		ui.message(_("Double left click.") if doubleClick else _("Left click."))
 
 	def _pressAndHoldLeftButton(self):
 		with self._buttonStateLock:

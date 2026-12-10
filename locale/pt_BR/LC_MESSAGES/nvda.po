@@ -88,8 +88,8 @@ msgstr "A busca foi limitada a 2000 objetos."
 msgid "Double left click."
 msgstr "Clique esquerdo duplo."
 
-msgid "Left click pressed."
-msgstr "Clique esquerdo pressionado."
+msgid "Left click."
+msgstr "Clique esquerdo."
 
 msgid "Double click: %s."
 msgstr "Clique duplo: %s."
