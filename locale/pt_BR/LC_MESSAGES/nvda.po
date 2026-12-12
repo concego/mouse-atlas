@@ -67,11 +67,23 @@ msgstr "à direita"
 msgid "here"
 msgstr "aqui"
 
-msgid "Set a reference window before searching for controls."
-msgstr "Defina uma janela de referência antes de procurar controles."
+msgid "Nearby search cancelled."
+msgstr "Busca por perto cancelada."
 
-msgid "No accessible interactive controls were found in the reference window. The search examines up to 2000 objects."
-msgstr "Não encontrei controles interativos acessíveis na janela de referência. A busca examina até 2000 objetos."
+msgid "No interactive control was found within %(radius)d pixels before the search limit; the result may be incomplete."
+msgstr "Nenhum controle interativo foi encontrado num raio de %(radius)d pixels antes do limite da busca; o resultado pode estar incompleto."
+
+msgid "No interactive control within %(radius)d pixels of the pointer."
+msgstr "Nenhum controle interativo num raio de %(radius)d pixels do ponteiro."
+
+msgid "The search stopped at its limit; a closer control may exist."
+msgstr "A busca parou no limite; pode existir um controle mais perto."
+
+msgid "Could not identify an accessible object near the pointer."
+msgstr "Não consegui identificar um elemento acessível perto do ponteiro."
+
+msgid "Searching within %(radius)d pixels of the pointer."
+msgstr "Procurando num raio de %(radius)d pixels do ponteiro."
 
 msgid "unnamed"
 msgstr "sem nome"
@@ -81,9 +93,6 @@ msgstr "O ponteiro está sobre %(name)s, %(role)s."
 
 msgid "Nearest accessible control: %(name)s, %(role)s; about %(distance)d pixels %(direction)s."
 msgstr "Controle acessível mais próximo: %(name)s, %(role)s; aproximadamente %(distance)d pixels %(direction)s."
-
-msgid "The search was limited to 2000 objects."
-msgstr "A busca foi limitada a 2000 objetos."
 
 msgid "Double left click."
 msgstr "Clique esquerdo duplo."

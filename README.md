@@ -40,7 +40,7 @@ Os movimentos começam com passo preciso de 10 pixels por eixo. Repetir a mesma 
 - `NVDA+Numpad 3`: mover para o sudeste (baixo e direita);
 - `NVDA+Numpad 5`: anunciar as coordenadas X e Y do ponteiro;
 - `NVDA+Numpad Plus`: definir a janela em primeiro plano como referência e anunciar sua área e dimensões;
-- `NVDA+Numpad Decimal`: anunciar o objeto interativo acessível mais próximo dentro da janela de referência, incluindo nome, tipo, direção e distância aproximada. Se o ponteiro estiver sobre um controle encontrado, anuncia esse controle.
+- `NVDA+Numpad Decimal`: procurar o objeto interativo acessível mais próximo num raio de 800 pixels ao redor do ponteiro, incluindo nome, tipo, direção e distância aproximada. A busca é feita em fatias curtas para não travar o NVDA; pressionar o comando de novo cancela, e mover o ponteiro também cancela a busca antiga. Se o ponteiro estiver sobre um controle encontrado, anuncia esse controle.
 
 Ao mover o ponteiro pelos comandos direcionais, o addon avisa quando ele cruza para dentro ou para fora da janela de referência e quando se aproxima de cada borda da janela ou do monitor, dentro da faixa de 20 pixels. Cada aproximação é anunciada uma vez; o aviso pode repetir após afastar-se e aproximar-se novamente.
 
@@ -69,7 +69,7 @@ Ao iniciar o arraste, o addon anuncia a entrada no modo e consulta o objeto aces
 
 ## Instalação para testar
 
-A release [v0.2.5-alpha](https://github.com/concego/mouse-atlas/releases/tag/v0.2.5-alpha) disponibiliza o pacote instalável `mouseAtlas-0.2.5.nvda-addon`, além do código-fonte. Esta versão adiciona aceleração ao repetir rapidamente a mesma direção, preservando o passo preciso de 10 pixels no início, após pausa ou ao mudar de direção. Baixe o arquivo `.nvda-addon` na seção Assets da release e abra-o para iniciar a instalação no NVDA. O pacote declara NVDA 2026.3.2 como versão mínima e última versão testada; não declara compatibilidade com versões anteriores.
+A release [v0.2.7-alpha](https://github.com/concego/mouse-atlas/releases/tag/v0.2.7-alpha) disponibiliza o pacote instalável `mouseAtlas-0.2.7.nvda-addon`, além do código-fonte. Esta versão corrige a busca de proximidade com raio de 800 pixels e mantém a aceleração de movimento da 0.2.5. Baixe o arquivo `.nvda-addon` na seção Assets da release e abra-o para iniciar a instalação no NVDA. O pacote declara NVDA 2026.3.2 como versão mínima e última versão testada; não declara compatibilidade com versões anteriores.
 
 A ajuda integrada ao complemento inclui versões em inglês e português do Brasil. Para testar o código diretamente pelo Developer Scratchpad:
 
@@ -80,7 +80,7 @@ A ajuda integrada ao complemento inclui versões em inglês e português do Bras
 
 ## Escopo e limitações
 
-A janela de referência usa a área que o NVDA reporta no momento em que ela é definida. Se mover, redimensionar ou maximizar a janela depois, defina o escopo de novo. A busca percorre a árvore de objetos acessíveis da janela, considera papéis interativos conhecidos ou estado `clickable`, ignora objetos invisíveis/fora da tela e limita a busca a 2.000 objetos.
+A janela de referência usa a área que o NVDA reporta no momento em que ela é definida. Se mover, redimensionar ou maximizar a janela depois, defina o escopo de novo. A busca de proximidade não mapeia a janela inteira: parte do objeto sob o ponteiro e da janela em primeiro plano, examina apenas a vizinhança de 800 pixels, poda galhos invisíveis/fora da tela ou fora desse raio e avança em fatias curtas. Ela considera papéis interativos conhecidos — incluindo campos editáveis e caixas de combinação — ou estado `clickable`, com limites de tempo e de objetos; se atingir um limite, anuncia que o resultado pode estar incompleto.
 
 A detecção de proximidade depende dos objetos acessíveis e das áreas fornecidas pelo aplicativo. Elementos desenhados dentro de uma área gráfica sem representação acessível não podem ser descobertos por essa busca. O passo de movimento começa em 10 pixels por eixo e pode acelerar até 80 pixels ao repetir a mesma direção rapidamente; os avisos de borda usam uma faixa de 20 pixels.
 
@@ -98,6 +98,7 @@ Em **Apresentação de objetos**, **Anunciar descrições de objetos** e **Anunc
 
 ## Releases
 
+- [v0.2.7-alpha — busca de proximidade corrigida](https://github.com/concego/mouse-atlas/releases/tag/v0.2.7-alpha): raio de 800 pixels, descida estruturada e busca em fatias canceláveis, validada no NVDA real.
 - [v0.2.5-alpha — aceleração de movimento](https://github.com/concego/mouse-atlas/releases/tag/v0.2.5-alpha): repetição rápida na mesma direção acelera o passo de 10 para 20, 40 e no máximo 80 pixels; pausa ou mudança de direção restaura a precisão.
 - [v0.2.4-alpha — correção do anúncio do clique esquerdo](https://github.com/concego/mouse-atlas/releases/tag/v0.2.4-alpha): anúncio simples “Clique esquerdo” e anúncio de clique duplo preservado.
 - [v0.2.3-alpha — pacote instalável e ajuda bilíngue](https://github.com/concego/mouse-atlas/releases/tag/v0.2.3-alpha): pacote `.nvda-addon`, manifesto com NVDA 2026.3.2 mínimo/testado, interface localizada em pt_BR e ajuda em inglês/português do Brasil.

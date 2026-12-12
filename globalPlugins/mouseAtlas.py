@@ -2,6 +2,7 @@
 # Movement and edge thresholds are provisional and require user testing.
 
 import ctypes
+import heapq
 import math
 import threading
 import time
@@ -30,26 +31,41 @@ MOVEMENT_STEPS = (10, 20, 40, 80)
 MOVEMENT_REPEAT_WINDOW = 0.45
 MOVEMENT_ACCELERATION_THRESHOLDS = (0.35, 0.8, 1.4)
 EDGE_WARNING_DISTANCE = 20
-MAX_OBJECTS_TO_SCAN = 2000
+NEARBY_SEARCH_RADIUS = 800
+NEARBY_SEARCH_SLICE_SECONDS = 0.01
+NEARBY_SEARCH_MAX_SECONDS = 3.0
+NEARBY_SEARCH_MAX_OBJECTS = 4000
+NEARBY_SEARCH_MAX_DEPTH = 64
 
+_INTERACTIVE_ROLE_NAMES = (
+	"BUTTON",
+	"LINK",
+	"CHECKBOX",
+	"RADIOBUTTON",
+	"TOGGLEBUTTON",
+	"MENUITEM",
+	"CHECKMENUITEM",
+	"RADIOMENUITEM",
+	"TAB",
+	"SLIDER",
+	"DROPDOWNBUTTON",
+	"SPLITBUTTON",
+	"MENUBUTTON",
+	"TREEVIEWITEM",
+	"LISTITEM",
+	"ICON",
+	"DESKTOPICON",
+	"EDITABLETEXT",
+	"COMBOBOX",
+	"SPINBUTTON",
+	"SCROLLBAR",
+)
 INTERACTIVE_ROLES = {
-	controlTypes.Role.BUTTON,
-	controlTypes.Role.LINK,
-	controlTypes.Role.CHECKBOX,
-	controlTypes.Role.RADIOBUTTON,
-	controlTypes.Role.TOGGLEBUTTON,
-	controlTypes.Role.MENUITEM,
-	controlTypes.Role.CHECKMENUITEM,
-	controlTypes.Role.RADIOMENUITEM,
-	controlTypes.Role.TAB,
-	controlTypes.Role.SLIDER,
-	controlTypes.Role.DROPDOWNBUTTON,
-	controlTypes.Role.SPLITBUTTON,
-	controlTypes.Role.MENUBUTTON,
-	controlTypes.Role.TREEVIEWITEM,
-	controlTypes.Role.LISTITEM,
-	controlTypes.Role.ICON,
-	controlTypes.Role.DESKTOPICON,
+	role
+	for role in (
+		getattr(controlTypes.Role, name, None) for name in _INTERACTIVE_ROLE_NAMES
+	)
+	if role is not None
 }
 
 EDGE_NAMES = {
@@ -79,9 +95,12 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self._lastMovementDirection = None
 		self._movementStartedAt = None
 		self._lastMovementAt = None
+		self._nearbySearch = None
+		self._nearbySearchGeneration = 0
 		inputCore.decide_handleRawKey.register(self._handleRawKey)
 
 	def terminate(self):
+		self._cancelNearbySearch()
 		inputCore.decide_handleRawKey.unregister(self._handleRawKey)
 		with self._buttonStateLock:
 			shouldReleaseLeft = self._leftButtonHeld or self._dragging
@@ -197,6 +216,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		return MOVEMENT_STEPS[-1]
 
 	def _moveMouse(self, deltaX, deltaY):
+		self._cancelNearbySearch()
 		self._ensureScope()
 		step = self._movementStep(deltaX, deltaY)
 		x, y = winUser.getCursorPos()
@@ -270,63 +290,259 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		horizontal = _("to the left") if dx < 0 else _("to the right") if dx > 0 else ""
 		return _(" and ").join(part for part in (vertical, horizontal) if part) or _("here")
 
+	@staticmethod
+	def _safeObjectAttribute(obj, name):
+		try:
+			return getattr(obj, name, None)
+		except Exception:
+			return None
+
+	@staticmethod
+	def _distanceToRect(rect, x, y):
+		left, top, right, bottom = rect
+		nearestX = min(max(x, left), right - 1)
+		nearestY = min(max(y, top), bottom - 1)
+		dx, dy = nearestX - x, nearestY - y
+		return math.hypot(dx, dy), dx, dy
+
+	def _cancelNearbySearch(self, announce=False):
+		if self._nearbySearch is None:
+			return False
+		self._nearbySearch = None
+		self._nearbySearchGeneration += 1
+		if announce:
+			ui.message(_("Nearby search cancelled."))
+		return True
+
+	def _objectIdentity(self, obj):
+		handle = self._safeObjectAttribute(obj, "windowHandle")
+		if handle:
+			return (
+				"handle",
+				handle,
+				str(self._safeObjectAttribute(obj, "role")),
+				self._rectForObject(obj),
+				self._safeObjectAttribute(obj, "name"),
+			)
+		return ("id", id(obj))
+
+	def _queueNearbyTask(self, search, kind, obj, depth, expandAlways=False):
+		if obj is None or depth > NEARBY_SEARCH_MAX_DEPTH:
+			return
+		key = (kind, self._objectIdentity(obj))
+		if key in search["seen"]:
+			return
+		# Keep a reference so an id cannot be reused by a different wrapper
+		# while this search is alive.
+		search["seen"][key] = obj
+		priority = 0
+		rect = self._rectForObject(obj)
+		if rect:
+			priority = self._distanceToRect(rect, search["x"], search["y"])[0]
+		search["counter"] += 1
+		heapq.heappush(
+			search["queue"],
+			(priority, search["counter"], kind, obj, depth, expandAlways),
+		)
+
+	def _queueNearbyObject(self, search, obj, depth, expandAlways=False):
+		self._queueNearbyTask(search, "object", obj, depth, expandAlways)
+
+	def _processNearbyCursor(self, search, obj, depth):
+		# Walk every sibling of a relevant container. The previous search
+		# abandoned a row after 25 distant siblings, which missed desktop
+		# icons and controls later in long wx/Qt sibling lists.
+		search["visitedCount"] += 1
+		rect = self._rectForObject(obj)
+		if rect is None or self._distanceToRect(
+			rect, search["x"], search["y"]
+		)[0] <= NEARBY_SEARCH_RADIUS:
+			self._queueNearbyObject(search, obj, depth)
+		nextObj = self._safeObjectAttribute(obj, "next")
+		if nextObj is not None:
+			self._queueNearbyTask(search, "child", nextObj, depth)
+
+	def _processNearbyObject(self, search, obj, depth, expandAlways=False):
+		search["visitedCount"] += 1
+		states = self._statesForObject(obj)
+		if not expandAlways and (
+			controlTypes.State.INVISIBLE in states
+			or controlTypes.State.OFFSCREEN in states
+		):
+			return
+		rect = self._rectForObject(obj)
+		distance = None
+		dx = dy = 0
+		if rect:
+			distance, dx, dy = self._distanceToRect(rect, search["x"], search["y"])
+			if distance > NEARBY_SEARCH_RADIUS and not expandAlways:
+				return
+			if distance <= NEARBY_SEARCH_RADIUS and self._isInteractive(obj):
+				area = (rect[2] - rect[0]) * (rect[3] - rect[1])
+				closest = search["closest"]
+				if (
+					closest is None
+					or distance < closest[0]
+					or (distance == closest[0] == 0 and area < closest[1])
+				):
+					search["closest"] = (distance, area, obj, dx, dy)
+		# Structured descent only: expand children of roots/ancestors and of
+		# containers that intersect the search radius (or have no usable
+		# rectangle). Do not wander through parent/next/previous links from
+		# every node; that graph walk burned the budget on irrelevant areas.
+		if depth >= NEARBY_SEARCH_MAX_DEPTH:
+			return
+		if not expandAlways and rect is not None and distance > NEARBY_SEARCH_RADIUS:
+			return
+		firstChild = self._safeObjectAttribute(obj, "firstChild")
+		if firstChild is not None:
+			self._queueNearbyTask(search, "child", firstChild, depth + 1)
+
+	def _rootForObject(self, obj):
+		root = obj
+		seen = set()
+		for _ in range(NEARBY_SEARCH_MAX_DEPTH):
+			if root is None:
+				break
+			identity = self._objectIdentity(root)
+			if identity in seen:
+				break
+			seen.add(identity)
+			parent = self._safeObjectAttribute(root, "parent")
+			if parent is None:
+				break
+			root = parent
+		return root
+
+	def _finishNearbySearch(self, search, partial=False):
+		if self._nearbySearch is not search:
+			return
+		self._nearbySearch = None
+		self._nearbySearchGeneration += 1
+		closest = search["closest"]
+		if closest is None:
+			if partial:
+				ui.message(
+					_(
+						"No interactive control was found within %(radius)d pixels before the search limit; the result may be incomplete."
+					)
+					% {"radius": NEARBY_SEARCH_RADIUS}
+				)
+			else:
+				ui.message(
+					_("No interactive control within %(radius)d pixels of the pointer.")
+					% {"radius": NEARBY_SEARCH_RADIUS}
+				)
+			return
+		distance, area, obj, dx, dy = closest
+		name = " ".join((self._safeObjectAttribute(obj, "name") or "").split()) or _(
+			"unnamed"
+		)
+		roleValue = self._safeObjectAttribute(obj, "role")
+		role = getattr(roleValue, "displayString", str(roleValue))
+		if distance == 0:
+			message = _("Pointer is over %(name)s, %(role)s.") % {
+				"name": name,
+				"role": role,
+			}
+		else:
+			message = _(
+				"Nearest accessible control: %(name)s, %(role)s; about %(distance)d pixels %(direction)s."
+			) % {
+				"name": name,
+				"role": role,
+				"distance": round(distance),
+				"direction": self._direction(dx, dy),
+			}
+		if partial:
+			message += " " + _(
+				"The search stopped at its limit; a closer control may exist."
+			)
+		ui.message(message)
+
+	def _runNearbySearchSlice(self, generation):
+		search = self._nearbySearch
+		if search is None or generation != self._nearbySearchGeneration:
+			return
+		if (
+			search["visitedCount"] >= NEARBY_SEARCH_MAX_OBJECTS
+			or time.monotonic() - search["startedAt"] >= NEARBY_SEARCH_MAX_SECONDS
+		):
+			self._finishNearbySearch(search, partial=bool(search["queue"]))
+			return
+		deadline = time.monotonic() + NEARBY_SEARCH_SLICE_SECONDS
+		while search["queue"]:
+			priority, counter, kind, obj, depth, expandAlways = heapq.heappop(
+				search["queue"]
+			)
+			if kind == "object":
+				self._processNearbyObject(search, obj, depth, expandAlways)
+			else:
+				self._processNearbyCursor(search, obj, depth)
+			if search["visitedCount"] >= NEARBY_SEARCH_MAX_OBJECTS:
+				self._finishNearbySearch(search, partial=bool(search["queue"]))
+				return
+			if time.monotonic() >= deadline:
+				break
+		if not search["queue"]:
+			self._finishNearbySearch(search)
+			return
+		if time.monotonic() - search["startedAt"] >= NEARBY_SEARCH_MAX_SECONDS:
+			self._finishNearbySearch(search, partial=True)
+			return
+		core.callLater(10, self._runNearbySearchSlice, generation)
+
 	def _reportNearestInteractive(self):
-		self._ensureScope()
-		if not self._scopeObject or not self._scopeRect:
-			ui.message(_("Set a reference window before searching for controls."))
+		if self._cancelNearbySearch(announce=True):
 			return
 		x, y = winUser.getCursorPos()
-		stack = [self._scopeObject]
-		visited = set()
-		closest = None
-		visitedCount = 0
-		while stack and visitedCount < MAX_OBJECTS_TO_SCAN:
-			obj = stack.pop()
-			identity = id(obj)
-			if identity in visited:
+		search = {
+			"x": x,
+			"y": y,
+			"queue": [],
+			"seen": {},
+			"counter": 0,
+			"visitedCount": 0,
+			"closest": None,
+			"startedAt": time.monotonic(),
+		}
+		seeds = []
+		for getterName in ("getMouseObject", "getForegroundObject", "getFocusObject"):
+			getter = getattr(api, getterName, None)
+			if getter is None:
 				continue
-			visited.add(identity)
-			visitedCount += 1
 			try:
-				children = obj.children or []
+				obj = getter()
 			except Exception:
-				children = []
-			stack.extend(children)
-			if not self._isInteractive(obj):
+				obj = None
+			if obj is None:
 				continue
-			rect = self._rectForObject(obj)
-			if not rect or not self._rectIntersects(rect, self._scopeRect):
-				continue
-			states = self._statesForObject(obj)
-			if controlTypes.State.INVISIBLE in states or controlTypes.State.OFFSCREEN in states:
-				continue
-			left, top, right, bottom = rect
-			if self._containsPoint(rect, x, y):
-				area = (right - left) * (bottom - top)
-				if closest is None or closest[0] != 0 or area < closest[1]:
-					closest = (0, area, obj, 0, 0)
-				continue
-			nearestX = min(max(x, left), right - 1)
-			nearestY = min(max(y, top), bottom - 1)
-			dx, dy = nearestX - x, nearestY - y
-			distance = math.hypot(dx, dy)
-			if closest is None or (closest[0] != 0 and distance < closest[0]):
-				closest = (distance, 0, obj, dx, dy)
-		if not closest:
+			# Queue the object itself and its topmost ancestor. The ancestor
+			# reaches desktop/taskbar/application trees even when the
+			# foreground window is a different surface.
+			for seed in (obj, self._rootForObject(obj)):
+				if seed is not None and all(
+					self._objectIdentity(seed) != self._objectIdentity(existing)
+					for existing in seeds
+				):
+					seeds.append(seed)
+		if not seeds and self._scopeObject is not None:
+			seeds.append(self._scopeObject)
+		if not seeds:
 			ui.message(
-				_("No accessible interactive controls were found in the reference window. The search examines up to 2000 objects.")
+				_("Could not identify an accessible object near the pointer.")
 			)
 			return
-		distance, _, obj, dx, dy = closest
-		name = " ".join((obj.name or "").split()) or _("unnamed")
-		role = getattr(obj.role, "displayString", str(obj.role))
-		if distance == 0:
-			ui.message(_("Pointer is over %(name)s, %(role)s.") % {"name": name, "role": role})
-		else:
-			direction = self._direction(dx, dy)
-			ui.message(_("Nearest accessible control: %(name)s, %(role)s; about %(distance)d pixels %(direction)s.") % {"name": name, "role": role, "distance": round(distance), "direction": direction})
-		if visitedCount >= MAX_OBJECTS_TO_SCAN:
-			ui.message(_("The search was limited to 2000 objects."))
+		for seed in seeds:
+			self._queueNearbyObject(search, seed, 0, expandAlways=True)
+		self._nearbySearch = search
+		self._nearbySearchGeneration += 1
+		generation = self._nearbySearchGeneration
+		ui.message(
+			_("Searching within %(radius)d pixels of the pointer.")
+			% {"radius": NEARBY_SEARCH_RADIUS}
+		)
+		core.callLater(0, self._runNearbySearchSlice, generation)
 
 	@staticmethod
 	def _getDoubleClickInterval():
@@ -486,5 +702,5 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
 	@script(gesture="kb:NVDA+numpadDecimal")
 	def script_reportNearestInteractive(self, gesture):
-		"""Reports the nearest accessible interactive object in the reference window."""
+		"""Reports the nearest accessible interactive object within 800 pixels."""
 		self._reportNearestInteractive()
