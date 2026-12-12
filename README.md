@@ -28,7 +28,7 @@ O pacote instalável inicial é preparado para **NVDA 2026.3.2 ou mais recente**
 
 **Atenção à tecla NVDA:** com NumLock ligado, Numpad 0 vira o dígito 0 e deixa de funcionar como Numpad Insert. Se você usava Numpad Insert como tecla NVDA, use a tecla Insert separada (extended Insert) ou Caps Lock como modificador NVDA; caso contrário, os atalhos `NVDA+Numpad` não serão reconhecidos.
 
-Os movimentos usam passo atual de 10 pixels por eixo. Nos movimentos diagonais, o ponteiro avança 10 pixels em cada eixo.
+Os movimentos começam com passo preciso de 10 pixels por eixo. Repetir a mesma direção rapidamente acelera o passo para 20, 40 e no máximo 80 pixels por eixo; fazer uma pausa ou mudar de direção volta para 10 pixels. Nos movimentos diagonais, o passo atual é aplicado em cada eixo.
 
 - `NVDA+Numpad 4`: mover para a esquerda;
 - `NVDA+Numpad 6`: mover para a direita;
@@ -82,7 +82,7 @@ A ajuda integrada ao complemento inclui versões em inglês e português do Bras
 
 A janela de referência usa a área que o NVDA reporta no momento em que ela é definida. Se mover, redimensionar ou maximizar a janela depois, defina o escopo de novo. A busca percorre a árvore de objetos acessíveis da janela, considera papéis interativos conhecidos ou estado `clickable`, ignora objetos invisíveis/fora da tela e limita a busca a 2.000 objetos.
 
-A detecção de proximidade depende dos objetos acessíveis e das áreas fornecidas pelo aplicativo. Elementos desenhados dentro de uma área gráfica sem representação acessível não podem ser descobertos por essa busca. O passo de movimento é fixo em 10 pixels por eixo e os avisos de borda usam uma faixa de 20 pixels.
+A detecção de proximidade depende dos objetos acessíveis e das áreas fornecidas pelo aplicativo. Elementos desenhados dentro de uma área gráfica sem representação acessível não podem ser descobertos por essa busca. O passo de movimento começa em 10 pixels por eixo e pode acelerar até 80 pixels ao repetir a mesma direção rapidamente; os avisos de borda usam uma faixa de 20 pixels.
 
 ## Configurações recomendadas do NVDA
 

@@ -26,7 +26,9 @@ except addonHandler.AddonError:
 	_ = lambda message: message
 
 
-STEP_SIZE = 10
+MOVEMENT_STEPS = (10, 20, 40, 80)
+MOVEMENT_REPEAT_WINDOW = 0.45
+MOVEMENT_ACCELERATION_THRESHOLDS = (0.35, 0.8, 1.4)
 EDGE_WARNING_DISTANCE = 20
 MAX_OBJECTS_TO_SCAN = 2000
 
@@ -74,6 +76,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self._leftButtonStartedAt = None
 		self._lastLeftClickReleaseTime = None
 		self._lastSimpleClickAt = {}
+		self._lastMovementDirection = None
+		self._movementStartedAt = None
+		self._lastMovementAt = None
 		inputCore.decide_handleRawKey.register(self._handleRawKey)
 
 	def terminate(self):
@@ -172,11 +177,31 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		if self._scopeRect is None:
 			self._captureScope(announce=False)
 
+	def _movementStep(self, deltaX, deltaY, now=None):
+		if now is None:
+			now = time.monotonic()
+		direction = (deltaX, deltaY)
+		continuing = (
+			direction == self._lastMovementDirection
+			and self._lastMovementAt is not None
+			and now - self._lastMovementAt <= MOVEMENT_REPEAT_WINDOW
+		)
+		if not continuing:
+			self._movementStartedAt = now
+		self._lastMovementDirection = direction
+		self._lastMovementAt = now
+		elapsed = now - self._movementStartedAt
+		for index, threshold in enumerate(MOVEMENT_ACCELERATION_THRESHOLDS):
+			if elapsed < threshold:
+				return MOVEMENT_STEPS[index]
+		return MOVEMENT_STEPS[-1]
+
 	def _moveMouse(self, deltaX, deltaY):
 		self._ensureScope()
+		step = self._movementStep(deltaX, deltaY)
 		x, y = winUser.getCursorPos()
-		x += deltaX * STEP_SIZE
-		y += deltaY * STEP_SIZE
+		x += deltaX * step
+		y += deltaY * step
 		displays = [wx.Display(index).GetGeometry() for index in range(wx.Display.GetCount())]
 		x, y = mouseHandler.getMouseRestrictedToScreens(x, y, displays)
 		winUser.setCursorPos(x, y)
