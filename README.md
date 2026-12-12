@@ -69,7 +69,7 @@ Ao iniciar o arraste, o addon anuncia a entrada no modo e consulta o objeto aces
 
 ## Instalação para testar
 
-A release [v0.2.4-alpha](https://github.com/concego/mouse-atlas/releases/tag/v0.2.4-alpha) disponibiliza o pacote instalável `mouseAtlas-0.2.4.nvda-addon`, além do código-fonte. Esta versão corrige o anúncio de clique esquerdo simples. Baixe o arquivo `.nvda-addon` na seção Assets da release e abra-o para iniciar a instalação no NVDA. O pacote declara NVDA 2026.3.2 como versão mínima e última versão testada; não declara compatibilidade com versões anteriores.
+A release [v0.2.5-alpha](https://github.com/concego/mouse-atlas/releases/tag/v0.2.5-alpha) disponibiliza o pacote instalável `mouseAtlas-0.2.5.nvda-addon`, além do código-fonte. Esta versão adiciona aceleração ao repetir rapidamente a mesma direção, preservando o passo preciso de 10 pixels no início, após pausa ou ao mudar de direção. Baixe o arquivo `.nvda-addon` na seção Assets da release e abra-o para iniciar a instalação no NVDA. O pacote declara NVDA 2026.3.2 como versão mínima e última versão testada; não declara compatibilidade com versões anteriores.
 
 A ajuda integrada ao complemento inclui versões em inglês e português do Brasil. Para testar o código diretamente pelo Developer Scratchpad:
 
@@ -98,6 +98,7 @@ Em **Apresentação de objetos**, **Anunciar descrições de objetos** e **Anunc
 
 ## Releases
 
+- [v0.2.5-alpha — aceleração de movimento](https://github.com/concego/mouse-atlas/releases/tag/v0.2.5-alpha): repetição rápida na mesma direção acelera o passo de 10 para 20, 40 e no máximo 80 pixels; pausa ou mudança de direção restaura a precisão.
 - [v0.2.4-alpha — correção do anúncio do clique esquerdo](https://github.com/concego/mouse-atlas/releases/tag/v0.2.4-alpha): anúncio simples “Clique esquerdo” e anúncio de clique duplo preservado.
 - [v0.2.3-alpha — pacote instalável e ajuda bilíngue](https://github.com/concego/mouse-atlas/releases/tag/v0.2.3-alpha): pacote `.nvda-addon`, manifesto com NVDA 2026.3.2 mínimo/testado, interface localizada em pt_BR e ajuda em inglês/português do Brasil.
 - [v0.2.2-alpha — MVP funcional](https://github.com/concego/mouse-atlas/releases/tag/v0.2.2-alpha): navegação, cliques e consulta da janela de referência validados no NVDA real; arraste concluído duas vezes no Explorador de Arquivos. As observações técnicas e os cenários ainda não testados estão discriminados nas notas da prévia.

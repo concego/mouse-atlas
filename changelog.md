@@ -4,7 +4,7 @@
 - Pausar ou mudar de direção restaura o passo preciso de 10 pixels.
 - Mantém os atalhos, cliques, janela de referência e anúncios existentes.
 
-Prévia local para validação no NVDA real. O pacote continua declarando NVDA 2026.3.2 como mínimo e última versão testada.
+Prévia de desenvolvimento validada no NVDA real. O pacote continua declarando NVDA 2026.3.2 como mínimo e última versão testada.
 
 ## Mouse Atlas 0.2.4-alpha
 
