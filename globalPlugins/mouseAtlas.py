@@ -31,11 +31,18 @@ MOVEMENT_STEPS = (10, 20, 40, 80)
 MOVEMENT_REPEAT_WINDOW = 0.45
 MOVEMENT_ACCELERATION_THRESHOLDS = (0.35, 0.8, 1.4)
 EDGE_WARNING_DISTANCE = 20
-NEARBY_SEARCH_RADIUS = 800
+NEARBY_SEARCH_RADIUS = 600
 NEARBY_SEARCH_SLICE_SECONDS = 0.01
 NEARBY_SEARCH_MAX_SECONDS = 3.0
 NEARBY_SEARCH_MAX_OBJECTS = 4000
 NEARBY_SEARCH_MAX_DEPTH = 64
+WIDE_SEARCH_MAX_SECONDS = 10.0
+WIDE_SEARCH_MAX_OBJECTS = 15000
+# Brazilian ABNT2 keyboards have an extra numpad period key (above the
+# numpad Enter) that Windows reports as VK_ABNT_C2. NVDA's vkCodes table
+# has no name for it, so it cannot be bound reliably by gesture name
+# alone; the raw key hook below handles it directly.
+VK_ABNT_C2 = 0xC2
 
 _INTERACTIVE_ROLE_NAMES = (
 	"BUTTON",
@@ -97,6 +104,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self._lastMovementAt = None
 		self._nearbySearch = None
 		self._nearbySearchGeneration = 0
+		self._lastWideSearchStartedAt = None
 		inputCore.decide_handleRawKey.register(self._handleRawKey)
 
 	def terminate(self):
@@ -110,9 +118,32 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			mouseHandler.executeMouseEvent(winUser.MOUSEEVENTF_LEFTUP, 0, 0)
 		super().terminate()
 
+	@staticmethod
+	def _isNVDAModifierDown():
+		# The raw key hook cannot ask the gesture system which modifier is
+		# in use, so check the physical keys NVDA accepts as its modifier:
+		# Insert (extended or numpad) and Caps Lock.
+		try:
+			getAsyncKeyState = ctypes.windll.user32.GetAsyncKeyState
+		except Exception:
+			return False
+		for vkCode in (winUser.VK_INSERT, winUser.VK_CAPITAL):
+			try:
+				if getAsyncKeyState(vkCode) & 0x8000:
+					return True
+			except Exception:
+				continue
+		return False
+
 	def _handleRawKey(self, vkCode, scanCode, extended, pressed, injected):
 		if injected:
 			return True
+		if vkCode == VK_ABNT_C2 and pressed and self._isNVDAModifierDown():
+			# Trigger the wide search here and block the key, so the period
+			# is not typed into the application. Scheduling on NVDA's queue
+			# keeps the raw hook itself short.
+			core.callLater(0, self._reportWideInteractive)
+			return False
 		if vkCode == winUser.VK_DIVIDE and not pressed:
 			with self._buttonStateLock:
 				shouldReleaseLeft = self._leftButtonHeld
@@ -290,6 +321,28 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		horizontal = _("to the left") if dx < 0 else _("to the right") if dx > 0 else ""
 		return _(" and ").join(part for part in (vertical, horizontal) if part) or _("here")
 
+	@classmethod
+	def _directionForRect(cls, anchorRect, rect):
+		# Claim a direction on an axis only when the rectangles are
+		# actually separated on that axis; when they overlap on both axes,
+		# fall back to comparing centers.
+		vertical = ""
+		if rect[3] <= anchorRect[1]:
+			vertical = _("above")
+		elif rect[1] >= anchorRect[3]:
+			vertical = _("below")
+		horizontal = ""
+		if rect[2] <= anchorRect[0]:
+			horizontal = _("to the left")
+		elif rect[0] >= anchorRect[2]:
+			horizontal = _("to the right")
+		if not vertical and not horizontal:
+			_unused, dx, dy = cls._rectMetrics(anchorRect, rect)
+			return cls._direction(dx, dy)
+		return _(" and ").join(
+			part for part in (vertical, horizontal) if part
+		)
+
 	@staticmethod
 	def _safeObjectAttribute(obj, name):
 		try:
@@ -298,20 +351,33 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			return None
 
 	@staticmethod
-	def _distanceToRect(rect, x, y):
-		left, top, right, bottom = rect
-		nearestX = min(max(x, left), right - 1)
-		nearestY = min(max(y, top), bottom - 1)
-		dx, dy = nearestX - x, nearestY - y
-		return math.hypot(dx, dy), dx, dy
+	def _rectMetrics(anchorRect, rect):
+		# Distance is edge to edge between the two rectangles (0 when they
+		# touch or overlap). Direction compares the rectangle centers, so
+		# a wide container cannot claim to be "to the left" just because
+		# its rectangle stretches that way.
+		dx = max(anchorRect[0] - rect[2], rect[0] - anchorRect[2], 0)
+		dy = max(anchorRect[1] - rect[3], rect[1] - anchorRect[3], 0)
+		distance = math.hypot(dx, dy)
+		directionX = (rect[0] + rect[2]) / 2 - (anchorRect[0] + anchorRect[2]) / 2
+		directionY = (rect[1] + rect[3]) / 2 - (anchorRect[1] + anchorRect[3]) / 2
+		return distance, directionX, directionY
+
+	@staticmethod
+	def _rectContainsPoint(rect, x, y):
+		return rect[0] <= x < rect[2] and rect[1] <= y < rect[3]
 
 	def _cancelNearbySearch(self, announce=False):
 		if self._nearbySearch is None:
 			return False
+		mode = self._nearbySearch.get("mode", "nearby")
 		self._nearbySearch = None
 		self._nearbySearchGeneration += 1
 		if announce:
-			ui.message(_("Nearby search cancelled."))
+			if mode == "wide":
+				ui.message(_("Wide search cancelled."))
+			else:
+				ui.message(_("Nearby search cancelled."))
 		return True
 
 	def _objectIdentity(self, obj):
@@ -338,7 +404,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		priority = 0
 		rect = self._rectForObject(obj)
 		if rect:
-			priority = self._distanceToRect(rect, search["x"], search["y"])[0]
+			priority = self._rectMetrics(search["anchorRect"], rect)[0]
 		search["counter"] += 1
 		heapq.heappush(
 			search["queue"],
@@ -354,9 +420,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		# icons and controls later in long wx/Qt sibling lists.
 		search["visitedCount"] += 1
 		rect = self._rectForObject(obj)
-		if rect is None or self._distanceToRect(
-			rect, search["x"], search["y"]
-		)[0] <= NEARBY_SEARCH_RADIUS:
+		radius = search.get("radius")
+		if rect is None or radius is None or self._rectMetrics(
+			search["anchorRect"], rect
+		)[0] <= radius:
 			self._queueNearbyObject(search, obj, depth)
 		nextObj = self._safeObjectAttribute(obj, "next")
 		if nextObj is not None:
@@ -373,11 +440,36 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		rect = self._rectForObject(obj)
 		distance = None
 		dx = dy = 0
+		radius = search.get("radius")
 		if rect:
-			distance, dx, dy = self._distanceToRect(rect, search["x"], search["y"])
-			if distance > NEARBY_SEARCH_RADIUS and not expandAlways:
+			distance, dx, dy = self._rectMetrics(search["anchorRect"], rect)
+			if self._safeObjectAttribute(obj, "role") == getattr(
+				controlTypes.Role, "LISTITEM", None
+			):
+				# Grid/list items (desktop icons, list entries) tile against
+				# their neighbours, so edge-to-edge distance is ~0 between
+				# adjacent cells and says nothing about how far the pointer
+				# must travel. For these, distance is center to center.
+				distance = math.hypot(dx, dy)
+			if radius is not None and distance > radius and not expandAlways:
 				return
-			if distance <= NEARBY_SEARCH_RADIUS and self._isInteractive(obj):
+			# The searches map what is around the anchor, so the anchor
+			# itself and any container that contains the anchor's center
+			# (its parents, overlays) are never candidates. They are still
+			# traversed below.
+			isAnchor = (
+				search.get("anchorIdentity") is not None
+				and self._objectIdentity(obj) == search["anchorIdentity"]
+			)
+			containsAnchor = self._rectContainsPoint(
+				rect, search["anchorCenterX"], search["anchorCenterY"]
+			)
+			if (
+				not isAnchor
+				and not containsAnchor
+				and (radius is None or distance <= radius)
+				and self._isInteractive(obj)
+			):
 				area = (rect[2] - rect[0]) * (rect[3] - rect[1])
 				closest = search["closest"]
 				if (
@@ -385,14 +477,24 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 					or distance < closest[0]
 					or (distance == closest[0] == 0 and area < closest[1])
 				):
-					search["closest"] = (distance, area, obj, dx, dy)
+					search["closest"] = (
+						distance,
+						area,
+						obj,
+						self._directionForRect(search["anchorRect"], rect),
+					)
 		# Structured descent only: expand children of roots/ancestors and of
 		# containers that intersect the search radius (or have no usable
 		# rectangle). Do not wander through parent/next/previous links from
 		# every node; that graph walk burned the budget on irrelevant areas.
 		if depth >= NEARBY_SEARCH_MAX_DEPTH:
 			return
-		if not expandAlways and rect is not None and distance > NEARBY_SEARCH_RADIUS:
+		if (
+			not expandAlways
+			and rect is not None
+			and radius is not None
+			and distance > radius
+		):
 			return
 		firstChild = self._safeObjectAttribute(obj, "firstChild")
 		if firstChild is not None:
@@ -420,8 +522,31 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self._nearbySearch = None
 		self._nearbySearchGeneration += 1
 		closest = search["closest"]
+		focusAnchor = search.get("anchorKind") == "focus"
 		if closest is None:
-			if partial:
+			if search.get("mode") == "wide":
+				if partial:
+					ui.message(
+						_(
+							"No interactive control was found in the current window before the search limit; the result may be incomplete."
+						)
+					)
+				else:
+					ui.message(_("No interactive control in the current window."))
+			elif focusAnchor:
+				if partial:
+					ui.message(
+						_(
+							"No interactive control was found within %(radius)d pixels of the focus before the search limit; the result may be incomplete."
+						)
+						% {"radius": NEARBY_SEARCH_RADIUS}
+					)
+				else:
+					ui.message(
+						_("No interactive control within %(radius)d pixels of the focus.")
+						% {"radius": NEARBY_SEARCH_RADIUS}
+					)
+			elif partial:
 				ui.message(
 					_(
 						"No interactive control was found within %(radius)d pixels before the search limit; the result may be incomplete."
@@ -434,13 +559,31 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 					% {"radius": NEARBY_SEARCH_RADIUS}
 				)
 			return
-		distance, area, obj, dx, dy = closest
+		distance, area, obj, direction = closest
 		name = " ".join((self._safeObjectAttribute(obj, "name") or "").split()) or _(
 			"unnamed"
 		)
 		roleValue = self._safeObjectAttribute(obj, "role")
 		role = getattr(roleValue, "displayString", str(roleValue))
-		if distance == 0:
+		if focusAnchor:
+			if distance == 0:
+				message = _(
+					"Nearest control to the focus: %(name)s, %(role)s; right next to it, %(direction)s."
+				) % {
+					"name": name,
+					"role": role,
+					"direction": direction,
+				}
+			else:
+				message = _(
+					"Nearest control to the focus: %(name)s, %(role)s; about %(distance)d pixels %(direction)s."
+				) % {
+					"name": name,
+					"role": role,
+					"distance": round(distance),
+					"direction": direction,
+				}
+		elif distance == 0:
 			message = _("Pointer is over %(name)s, %(role)s.") % {
 				"name": name,
 				"role": role,
@@ -452,7 +595,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 				"name": name,
 				"role": role,
 				"distance": round(distance),
-				"direction": self._direction(dx, dy),
+				"direction": direction,
 			}
 		if partial:
 			message += " " + _(
@@ -465,8 +608,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		if search is None or generation != self._nearbySearchGeneration:
 			return
 		if (
-			search["visitedCount"] >= NEARBY_SEARCH_MAX_OBJECTS
-			or time.monotonic() - search["startedAt"] >= NEARBY_SEARCH_MAX_SECONDS
+			search["visitedCount"] >= search["maxObjects"]
+			or time.monotonic() - search["startedAt"] >= search["maxSeconds"]
 		):
 			self._finishNearbySearch(search, partial=bool(search["queue"]))
 			return
@@ -479,7 +622,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 				self._processNearbyObject(search, obj, depth, expandAlways)
 			else:
 				self._processNearbyCursor(search, obj, depth)
-			if search["visitedCount"] >= NEARBY_SEARCH_MAX_OBJECTS:
+			if search["visitedCount"] >= search["maxObjects"]:
 				self._finishNearbySearch(search, partial=bool(search["queue"]))
 				return
 			if time.monotonic() >= deadline:
@@ -487,18 +630,53 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		if not search["queue"]:
 			self._finishNearbySearch(search)
 			return
-		if time.monotonic() - search["startedAt"] >= NEARBY_SEARCH_MAX_SECONDS:
+		if time.monotonic() - search["startedAt"] >= search["maxSeconds"]:
 			self._finishNearbySearch(search, partial=True)
 			return
 		core.callLater(10, self._runNearbySearchSlice, generation)
 
+	def _searchAnchor(self):
+		# Searches are anchored on the keyboard focus: they map what is
+		# around the control the user is working with. When the focus has
+		# no usable location, fall back to the pointer position and say so
+		# in the start announcement.
+		x, y = winUser.getCursorPos()
+		focusObj = None
+		getter = getattr(api, "getFocusObject", None)
+		if getter is not None:
+			try:
+				focusObj = getter()
+			except Exception:
+				focusObj = None
+		focusRect = self._rectForObject(focusObj) if focusObj is not None else None
+		if focusRect is not None:
+			return {
+				"anchorKind": "focus",
+				"anchorRect": focusRect,
+				"anchorCenterX": (focusRect[0] + focusRect[2]) / 2,
+				"anchorCenterY": (focusRect[1] + focusRect[3]) / 2,
+				"anchorIdentity": self._objectIdentity(focusObj),
+				"focusObj": focusObj,
+			}
+		return {
+			"anchorKind": "pointer",
+			"anchorRect": (x, y, x + 1, y + 1),
+			"anchorCenterX": x,
+			"anchorCenterY": y,
+			"anchorIdentity": None,
+			"focusObj": focusObj,
+		}
+
 	def _reportNearestInteractive(self):
 		if self._cancelNearbySearch(announce=True):
 			return
-		x, y = winUser.getCursorPos()
+		anchor = self._searchAnchor()
 		search = {
-			"x": x,
-			"y": y,
+			"mode": "nearby",
+			"radius": NEARBY_SEARCH_RADIUS,
+			"maxObjects": NEARBY_SEARCH_MAX_OBJECTS,
+			"maxSeconds": NEARBY_SEARCH_MAX_SECONDS,
+			**anchor,
 			"queue": [],
 			"seen": {},
 			"counter": 0,
@@ -507,7 +685,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			"startedAt": time.monotonic(),
 		}
 		seeds = []
-		for getterName in ("getMouseObject", "getForegroundObject", "getFocusObject"):
+		for getterName in ("getFocusObject", "getForegroundObject", "getMouseObject"):
 			getter = getattr(api, getterName, None)
 			if getter is None:
 				continue
@@ -538,10 +716,72 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self._nearbySearch = search
 		self._nearbySearchGeneration += 1
 		generation = self._nearbySearchGeneration
-		ui.message(
-			_("Searching within %(radius)d pixels of the pointer.")
-			% {"radius": NEARBY_SEARCH_RADIUS}
-		)
+		if anchor["anchorKind"] == "focus":
+			ui.message(
+				_("Searching within %(radius)d pixels of the focus.")
+				% {"radius": NEARBY_SEARCH_RADIUS}
+			)
+		else:
+			ui.message(
+				_("Searching within %(radius)d pixels of the pointer.")
+				% {"radius": NEARBY_SEARCH_RADIUS}
+			)
+		core.callLater(0, self._runNearbySearchSlice, generation)
+
+	def _reportWideInteractive(self):
+		# The ABNT C2 raw key path and the gesture fallback can both fire
+		# for one physical press; ignore a duplicate that lands while the
+		# search it started is still in its first instants instead of
+		# treating it as a cancel.
+		if (
+			self._nearbySearch is not None
+			and self._nearbySearch.get("mode") == "wide"
+			and self._lastWideSearchStartedAt is not None
+			and time.monotonic() - self._lastWideSearchStartedAt < 0.4
+		):
+			return
+		if self._cancelNearbySearch(announce=True):
+			return
+		anchor = self._searchAnchor()
+		# Scope follows the focus: the wide search covers the single window
+		# that contains the current focus (falling back to the foreground
+		# window, then to the object under the mouse). Trigger it again
+		# from another window and it searches that window instead.
+		root = None
+		for getterName in ("getFocusObject", "getForegroundObject", "getMouseObject"):
+			getter = getattr(api, getterName, None)
+			if getter is None:
+				continue
+			try:
+				obj = getter()
+			except Exception:
+				obj = None
+			if obj is not None:
+				root = self._rootForObject(obj)
+				if root is not None:
+					break
+		if root is None:
+			ui.message(_("Could not identify the current window to search."))
+			return
+		search = {
+			"mode": "wide",
+			"radius": None,
+			"maxObjects": WIDE_SEARCH_MAX_OBJECTS,
+			"maxSeconds": WIDE_SEARCH_MAX_SECONDS,
+			**anchor,
+			"queue": [],
+			"seen": {},
+			"counter": 0,
+			"visitedCount": 0,
+			"closest": None,
+			"startedAt": time.monotonic(),
+		}
+		self._queueNearbyObject(search, root, 0, expandAlways=True)
+		self._nearbySearch = search
+		self._nearbySearchGeneration += 1
+		self._lastWideSearchStartedAt = search["startedAt"]
+		generation = self._nearbySearchGeneration
+		ui.message(_("Searching the whole current window..."))
 		core.callLater(0, self._runNearbySearchSlice, generation)
 
 	@staticmethod
@@ -691,9 +931,34 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
 	@script(gesture="kb:NVDA+numLockNumpad5")
 	def script_reportMousePosition(self, gesture):
-		"""Reports current coordinates of the pointer."""
+		"""Reports the pointer coordinates and what is under the pointer."""
 		x, y = winUser.getCursorPos()
-		ui.message(_("Pointer: X %d, Y %d") % (x, y))
+		obj = None
+		try:
+			obj = api.getMouseObject()
+		except Exception:
+			obj = None
+		name = ""
+		role = ""
+		if obj is not None:
+			name = " ".join((self._safeObjectAttribute(obj, "name") or "").split())
+			roleValue = self._safeObjectAttribute(obj, "role")
+			role = getattr(roleValue, "displayString", str(roleValue)) if roleValue else ""
+		if obj is not None and (name or role):
+			ui.message(
+				_("Pointer: X %(x)d, Y %(y)d; over %(name)s, %(role)s.")
+				% {
+					"x": x,
+					"y": y,
+					"name": name or _("unnamed"),
+					"role": role or _("unknown role"),
+				}
+			)
+		else:
+			ui.message(
+				_("Pointer: X %(x)d, Y %(y)d; not over any identified object.")
+				% {"x": x, "y": y}
+			)
 
 	@script(gesture="kb:NVDA+numLock+numpadPlus")
 	def script_setWindowScope(self, gesture):
@@ -702,5 +967,15 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 
 	@script(gesture="kb:NVDA+numpadDecimal")
 	def script_reportNearestInteractive(self, gesture):
-		"""Reports the nearest accessible interactive object within 800 pixels."""
+		"""Reports the nearest accessible interactive object within 600 pixels."""
 		self._reportNearestInteractive()
+
+	@script(gesture="kb:NVDA+.")
+	def script_reportWidestInteractive(self, gesture):
+		"""Reports the nearest accessible interactive object in the current window.
+
+		On ABNT2 keyboards the numpad period key reports as VK_ABNT_C2,
+		which NVDA's gesture system names by its character, "."; the raw
+		key hook handles the same physical key directly.
+		"""
+		self._reportWideInteractive()

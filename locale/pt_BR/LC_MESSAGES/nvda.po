@@ -70,6 +70,45 @@ msgstr "aqui"
 msgid "Nearby search cancelled."
 msgstr "Busca por perto cancelada."
 
+msgid "Searching within %(radius)d pixels of the focus."
+msgstr "Procurando num raio de %(radius)d pixels ao redor do foco."
+
+msgid "No interactive control within %(radius)d pixels of the focus."
+msgstr "Nenhum controle interativo num raio de %(radius)d pixels ao redor do foco."
+
+msgid "No interactive control was found within %(radius)d pixels of the focus before the search limit; the result may be incomplete."
+msgstr "Nenhum controle interativo foi encontrado num raio de %(radius)d pixels ao redor do foco antes do limite da busca; o resultado pode estar incompleto."
+
+msgid "Nearest control to the focus: %(name)s, %(role)s; about %(distance)d pixels %(direction)s."
+msgstr "Controle mais próximo do foco: %(name)s, %(role)s; a cerca de %(distance)d pixels, %(direction)s."
+
+msgid "Nearest control to the focus: %(name)s, %(role)s; right next to it, %(direction)s."
+msgstr "Controle mais próximo do foco: %(name)s, %(role)s; colado nele, %(direction)s."
+
+msgid "Pointer: X %(x)d, Y %(y)d; over %(name)s, %(role)s."
+msgstr "Ponteiro: X %(x)d, Y %(y)d; sobre %(name)s, %(role)s."
+
+msgid "Pointer: X %(x)d, Y %(y)d; not over any identified object."
+msgstr "Ponteiro: X %(x)d, Y %(y)d; sem objeto identificado sob ele."
+
+msgid "unknown role"
+msgstr "tipo desconhecido"
+
+msgid "Wide search cancelled."
+msgstr "Busca ampla cancelada."
+
+msgid "No interactive control was found in the current window before the search limit; the result may be incomplete."
+msgstr "Nenhum controle interativo foi encontrado na janela atual antes do limite da busca; o resultado pode estar incompleto."
+
+msgid "No interactive control in the current window."
+msgstr "Nenhum controle interativo na janela atual."
+
+msgid "Could not identify the current window to search."
+msgstr "Não consegui identificar a janela atual para procurar."
+
+msgid "Searching the whole current window..."
+msgstr "Procurando na janela atual inteira..."
+
 msgid "No interactive control was found within %(radius)d pixels before the search limit; the result may be incomplete."
 msgstr "Nenhum controle interativo foi encontrado num raio de %(radius)d pixels antes do limite da busca; o resultado pode estar incompleto."
 

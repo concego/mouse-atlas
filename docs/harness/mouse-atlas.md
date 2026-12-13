@@ -38,3 +38,29 @@ Resultado no NVDA real: reprovado por Anderson em 11/12/2026. Na área de trabal
 
 Anderson aprovou a correção e pediu raio maior. Tentativa 0.2.7 aprovada por Anderson para commit e release após validação: raio de 800 px; raízes do objeto sob o mouse, da janela em primeiro plano e do foco; descida estruturada apenas por filhos de contêineres relevantes; sem corte de irmãos distantes; deduplicação mais estável; fatias curtas e cancelamento preservados. Resultado automatizado: 10 testes aprovados, incluindo regressão com 60 irmãos distantes antes do alvo perto. Resultado no NVDA real: funcionou; Anderson relatou em 11/12/2026 mais uma alteração bem-sucedida. Anderson aprovou commit direto na `main` e pré-release `v0.2.7-alpha`.
 
+
+### 2026-12-12 — Busca ampla na janela do foco e busca curta de 600 px
+
+Anderson aprovou com ajustes: reduzir a busca curta de 800 para 600 px, para ela não disputar o papel da ampla nem cair sempre no mesmo ponto de referência; limitar a busca ampla a uma janela só, com o escopo acompanhando o foco a cada acionamento (foco em outra janela, busca nessa janela), sem trocar de janela no meio de uma busca em andamento.
+
+Verificação técnica prévia: a tabela `vkCodes` do NVDA não tem nome para o VK_ABNT_C2 (0xC2, tecla de ponto do numpad acima do Enter); o nome cai no fallback pelo caractere ".". Por isso a tecla foi implementada por dois caminhos: gesto candidato `NVDA+.` e interceptação da tecla crua VK_ABNT_C2 com o modificador NVDA pressionado no hook de teclas cruas que o addon já usa, com guarda contra disparo duplicado.
+
+Implementação local 0.2.8, sem commit nem release: motor de busca parametrizado por modo (perto: raio 600, 3 s, 4.000 objetos; ampla: sem raio, 10 s, 15.000 objetos, raiz única da janela do foco com fallbacks para janela em primeiro plano e objeto sob o mouse); fatias curtas, cancelamento e aviso de resultado parcial preservados nos dois modos.
+
+Resultado automatizado: 14 testes aprovados, incluindo alvo além de 600 px achado só pela ampla, escopo seguindo o foco para outra janela e tecla crua ABNT C2 com/sem modificador. Validação no NVDA real pendente: Anderson precisa confirmar se a tecla de ponto dispara a busca ampla no teclado ABNT2 dele e se 600 px ficou bom na busca curta.
+
+### 2026-12-12 — 0.2.8 reprovada no ambiente real; redesenho aprovado (0.2.9)
+
+Validação de Anderson da 0.2.8: curta e ampla ancoradas no ponteiro tendem ao mesmo ponto quando o mouse já está sobre algo — servem para saber se ele está sobre/perto de algo, não para mapear o entorno. Ele também relatou a orientação como equivocada (“à esquerda” sem o objeto estar achável na extrema esquerda). Diagnóstico registrado: o sinal da conta estava certo, mas distância/direção eram medidas até o ponto mais próximo da borda do retângulo acessível; contêineres gigantes e objetos de outra superfície venciam e “mentiam” a direção com o retângulo.
+
+Redesenho aprovado por Anderson e implementado localmente como 0.2.9, sem commit nem release: (1) `NVDA+Numpad 5` anuncia coordenadas e o que está sob o ponteiro; (2) buscas ancoradas no foco do teclado (curta 600 px ao redor do foco; ampla na janela do foco), excluindo o próprio foco e contêineres que contêm o centro do foco dos candidatos, com fallback anunciado para o ponteiro quando o foco não tem localização; (3) distância de borda a borda entre retângulos e direção afirmada por eixo só quando há separação real nesse eixo (centros só como fallback). A direção por centros sem zona morta foi rejeitada nos testes por gerar “abaixo” espúrio com 10 px de deslocamento — não reintroduzir.
+
+Resultado automatizado: 17 testes aprovados, incluindo âncora no foco com ponteiro longe, foco não reportado a si mesmo, escopo amplo seguindo o foco, tecla crua ABNT C2 e Numpad 5 com/sem objeto. Validação no NVDA real pendente.
+
+### 2026-12-12 — Validação em tempo real da 0.2.9 no desktop e correção 0.2.10
+
+Teste ao vivo com Anderson no desktop: Numpad 5 identificou objetos sob o ponteiro corretamente (lista do Desktop em área vazia; ícones ao passar por eles). A busca ampla a partir do ícone focado Time Break Chronicles (412, 455) anunciou AXE DESCENT “a cerca de 1 pixel, à esquerda”; a posição real do AXE, medida com o próprio Numpad 5, é (337, 455) — mesma linha, centro a 75 px. Direção certa; distância errada por medir borda a borda entre células de grade que se encostam. A curta a partir da lista do desktop (Win+M, sem ícone focado) queimou o limite sem achar nada — caso âncora-contêiner registrado, sem correção nesta fatia.
+
+Também foi descartada com dados a hipótese de que o objeto sob o mouse não acompanha o movimento do addon: caminhando só com o addon de (337, 455), o Numpad 5 leu AXE em 337, AXE em 397 e Time Break em 457 (células de ícone têm mais de 100 px de largura, por isso a leitura “demora” a trocar). A impressão de que era preciso puxar o mouse pelo NVDA antes vinha de partidas em área vazia e do teleporte do roteamento cair exatamente sobre o ícone.
+
+Correção aprovada por Anderson e implementada localmente como 0.2.10, sem commit nem release: candidatos com papel de item de lista têm distância (raio, ordenação e anúncio) medida de centro a centro; demais controles seguem borda a borda. 18 testes aprovados, incluindo a réplica do caso real (células encostadas, centros a 75 px → “75 pixels to the left”). Validação no NVDA real pendente.

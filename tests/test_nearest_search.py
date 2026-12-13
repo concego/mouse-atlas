@@ -59,6 +59,10 @@ def install_nvda_stubs():
 
 	win_user = types.ModuleType("winUser")
 	win_user.getCursorPos = lambda: (500, 500)
+	win_user.VK_INSERT = 0x2D
+	win_user.VK_CAPITAL = 0x14
+	win_user.VK_DIVIDE = 0x6F
+	win_user.VK_NUMPAD0 = 0x60
 
 	stubs = {
 		"addonHandler": addon_handler,
@@ -116,10 +120,103 @@ class FakeObject:
 		return self
 
 
+class WideSearchTests(unittest.TestCase):
+	def setUp(self):
+		STUBS["core"].scheduled.clear()
+		STUBS["ui"].messages.clear()
+		mouse_atlas.NEARBY_SEARCH_SLICE_SECONDS = 0.01
+		self.plugin = object.__new__(mouse_atlas.GlobalPlugin)
+		self.plugin._nearbySearch = None
+		self.plugin._nearbySearchGeneration = 0
+		self.plugin._lastWideSearchStartedAt = None
+		self.plugin._scopeObject = None
+
+	def run_scheduled(self, limit=200):
+		for _ in range(limit):
+			if not STUBS["core"].scheduled:
+				break
+			_, function, args = STUBS["core"].scheduled.pop(0)
+			function(*args)
+
+	def build_window(self, controls, focus_child=None):
+		root = FakeObject("Window", "window", (0, 0, 2400, 1000))
+		focus = focus_child
+		if focus is None:
+			focus = FakeObject("Focused text", "text", (100, 100, 200, 40))
+			root.add_children([focus, *controls])
+		else:
+			root.add_children(controls)
+		STUBS["api"].getFocusObject = lambda: focus
+		STUBS["api"].getForegroundObject = lambda: root
+		STUBS["api"].getMouseObject = lambda: None
+		return root
+
+	def test_wide_search_finds_target_beyond_nearby_radius(self):
+		target = FakeObject("Far target", "button", (1700, 490, 1800, 530))
+		self.build_window([target])
+
+		self.plugin._reportWideInteractive()
+		self.run_scheduled()
+
+		self.assertEqual(
+			STUBS["ui"].messages[0], "Searching the whole current window..."
+		)
+		self.assertIn("Far target, button", STUBS["ui"].messages[-1])
+
+	def test_wide_scope_follows_focus_to_another_window(self):
+		other_target = FakeObject("Other window target", "button", (1700, 490, 1800, 530))
+		other_root = FakeObject("Other window", "window", (0, 0, 2400, 1000))
+		other_root.add_children([other_target])
+		focused = FakeObject("Focused text", "text", (100, 100, 300, 140))
+		focus_root = FakeObject("Focus window", "window", (0, 0, 2400, 1000))
+		focus_root.add_children([focused])
+		far_in_focus_window = FakeObject(
+			"Focus window target", "button", (1700, 490, 1800, 530)
+		)
+		focus_root.add_children([focused, far_in_focus_window])
+		STUBS["api"].getFocusObject = lambda: focused
+		STUBS["api"].getForegroundObject = lambda: other_root
+		STUBS["api"].getMouseObject = lambda: None
+
+		self.plugin._reportWideInteractive()
+		self.run_scheduled()
+
+		self.assertIn("Focus window target, button", STUBS["ui"].messages[-1])
+		self.assertNotIn("Other window target", " ".join(STUBS["ui"].messages))
+
+	def test_abnt_c2_raw_key_with_nvda_modifier_starts_wide_search(self):
+		target = FakeObject("Far target", "button", (1700, 490, 1800, 530))
+		self.build_window([target])
+		original = mouse_atlas.GlobalPlugin._isNVDAModifierDown
+		mouse_atlas.GlobalPlugin._isNVDAModifierDown = staticmethod(lambda: True)
+		try:
+			result = self.plugin._handleRawKey(0xC2, 0x7E, False, True, False)
+		finally:
+			mouse_atlas.GlobalPlugin._isNVDAModifierDown = original
+
+		self.assertFalse(result)
+		self.run_scheduled()
+		self.assertIn("Far target, button", STUBS["ui"].messages[-1])
+
+	def test_abnt_c2_without_modifier_passes_through(self):
+		original = mouse_atlas.GlobalPlugin._isNVDAModifierDown
+		mouse_atlas.GlobalPlugin._isNVDAModifierDown = staticmethod(lambda: False)
+		try:
+			result = self.plugin._handleRawKey(0xC2, 0x7E, False, True, False)
+		finally:
+			mouse_atlas.GlobalPlugin._isNVDAModifierDown = original
+
+		self.assertTrue(result)
+		self.assertEqual(STUBS["core"].scheduled, [])
+
+
 class NearestSearchTests(unittest.TestCase):
 	def setUp(self):
 		STUBS["core"].scheduled.clear()
 		STUBS["ui"].messages.clear()
+		STUBS["api"].getFocusObject = lambda: None
+		STUBS["api"].getForegroundObject = lambda: None
+		STUBS["api"].getMouseObject = lambda: None
 		mouse_atlas.NEARBY_SEARCH_SLICE_SECONDS = 0.01
 		mouse_atlas.NEARBY_SEARCH_MAX_OBJECTS = 4000
 		mouse_atlas.NEARBY_SEARCH_MAX_SECONDS = 3.0
@@ -154,10 +251,10 @@ class NearestSearchTests(unittest.TestCase):
 
 		self.assertEqual(
 			STUBS["ui"].messages[0],
-			"Searching within 800 pixels of the pointer.",
+			"Searching within 600 pixels of the pointer.",
 		)
 		self.assertIn("Search, editabletext", STUBS["ui"].messages[-1])
-		self.assertIn("60 pixels to the right", STUBS["ui"].messages[-1])
+		self.assertIn("59 pixels to the right", STUBS["ui"].messages[-1])
 		self.assertNotIn("Far away", " ".join(STUBS["ui"].messages))
 
 	def test_reports_when_nothing_is_within_radius(self):
@@ -169,7 +266,7 @@ class NearestSearchTests(unittest.TestCase):
 
 		self.assertEqual(
 			STUBS["ui"].messages[-1],
-			"No interactive control within 800 pixels of the pointer.",
+			"No interactive control within 600 pixels of the pointer.",
 		)
 
 	def test_search_yields_between_slices(self):
@@ -199,6 +296,69 @@ class NearestSearchTests(unittest.TestCase):
 		self.assertEqual(STUBS["ui"].messages[-1], "Nearby search cancelled.")
 		self.assertIsNone(self.plugin._nearbySearch)
 		self.assertNotIn("OK", " ".join(STUBS["ui"].messages))
+
+	def build_focus_tree(self, extra_controls):
+		root = FakeObject("Window", "window", (0, 0, 2000, 1000))
+		focus = FakeObject("Focused button", "button", (100, 100, 220, 140))
+		root.add_children([focus, *extra_controls])
+		STUBS["api"].getMouseObject = lambda: None
+		STUBS["api"].getForegroundObject = lambda: root
+		STUBS["api"].getFocusObject = lambda: focus
+		return root, focus
+
+	def test_search_anchors_on_focus_not_pointer(self):
+		target = FakeObject("Focus neighbour", "button", (400, 100, 520, 140))
+		self.build_focus_tree([target])
+
+		self.plugin._reportNearestInteractive()
+		self.run_scheduled()
+
+		self.assertEqual(
+			STUBS["ui"].messages[0], "Searching within 600 pixels of the focus."
+		)
+		self.assertIn("Nearest control to the focus: Focus neighbour, button", STUBS["ui"].messages[-1])
+		self.assertIn("180 pixels to the right", STUBS["ui"].messages[-1])
+
+	def test_list_item_distance_is_center_to_center(self):
+		axe = FakeObject("AXE DESCENT", "listitem", (300, 415, 375, 495))
+		root, focus = self.build_focus_tree([axe])
+		# Move the focus onto the neighbouring icon, like the desktop grid:
+		# cells touch (edge distance ~0) but centers are 75 px apart.
+		focus.location = types.SimpleNamespace(
+			left=375, top=415, right=450, bottom=495, width=75, height=80
+		)
+
+		self.plugin._reportNearestInteractive()
+		self.run_scheduled()
+
+		self.assertIn("AXE DESCENT, listitem", STUBS["ui"].messages[-1])
+		self.assertIn("75 pixels to the left", STUBS["ui"].messages[-1])
+
+	def test_focus_itself_is_not_reported(self):
+		self.build_focus_tree([])
+
+		self.plugin._reportNearestInteractive()
+		self.run_scheduled()
+
+		self.assertEqual(
+			STUBS["ui"].messages[-1],
+			"No interactive control within 600 pixels of the focus.",
+		)
+
+	def test_numpad5_reports_object_under_pointer(self):
+		under = FakeObject("Save", "button", (480, 480, 560, 520))
+		STUBS["api"].getMouseObject = lambda: under
+		self.plugin.script_reportMousePosition(None)
+		self.assertEqual(
+			STUBS["ui"].messages[-1], "Pointer: X 500, Y 500; over Save, button."
+		)
+
+		STUBS["api"].getMouseObject = lambda: None
+		self.plugin.script_reportMousePosition(None)
+		self.assertEqual(
+			STUBS["ui"].messages[-1],
+			"Pointer: X 500, Y 500; not over any identified object.",
+		)
 
 	def test_long_row_of_far_siblings_does_not_hide_nearby_target(self):
 		far_icons = [

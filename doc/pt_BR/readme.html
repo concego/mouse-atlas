@@ -15,9 +15,10 @@
 <ul>
 <li>NVDA+Numpad 4/6/8/2: mover para esquerda/direita/cima/baixo.</li>
 <li>NVDA+Numpad 7/9/1/3: mover na diagonal.</li>
-<li>NVDA+Numpad 5: anunciar as coordenadas do ponteiro.</li>
+<li>NVDA+Numpad 5: anunciar as coordenadas do ponteiro e o que está sob ele (nome e tipo do objeto, ou que não há objeto identificado).</li>
 <li>NVDA+Numpad Plus: definir a janela em primeiro plano como referência e anunciar seu tamanho.</li>
-<li>NVDA+Numpad Decimal: anunciar o objeto interativo acessível mais próximo num raio de 800 pixels ao redor do ponteiro. Pressionar de novo cancela a busca; mover o ponteiro também cancela.</li>
+<li>NVDA+Numpad Decimal: anunciar o objeto interativo acessível mais próximo num raio de 600 pixels ao redor do foco do teclado. O próprio objeto focado e os contêineres que o contêm não são anunciados: a busca mapeia o que há em volta do foco. Pressionar de novo cancela a busca; mover o ponteiro também cancela.</li>
+<li>NVDA+Numpad . (tecla de ponto do numpad, acima do Enter, em teclados ABNT2): anunciar o objeto interativo acessível mais próximo em toda a janela onde está o foco. O escopo acompanha o foco de janela em janela. Pressionar de novo cancela; mover o ponteiro também cancela. Se a busca atingir o limite, ela avisa que o resultado pode estar incompleto.</li>
 </ul>
 <p>O movimento começa com um passo preciso de 10 pixels por eixo. Repetir a mesma direção rapidamente acelera o passo para 20, 40 e no máximo 80 pixels por eixo. Fazer uma pausa ou mudar de direção volta para 10 pixels. O NVDA só consegue identificar objetos e controles que o aplicativo expõe por meio de suas informações de acessibilidade.</p>
 <h2>Ações do mouse</h2>

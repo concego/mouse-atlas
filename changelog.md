@@ -1,7 +1,10 @@
-## Mouse Atlas 0.2.7-alpha
+## Mouse Atlas 0.2.10-alpha
 
-- Corrige a busca de proximidade: raio de 800 pixels, descida estruturada a partir das raízes do objeto sob o mouse, da janela em primeiro plano e do foco, sem abandonar fileiras longas de ícones/controles distantes.
-- Mantém a busca em fatias curtas e cancelável, incluindo campos editáveis, caixas de combinação e outros controles próximos.
+- Redesenha as buscas: elas deixam de girar em torno do ponteiro e passam a mapear o que há em volta do foco do teclado. A busca curta cobre 600 pixels ao redor do foco; a busca ampla, na tecla de ponto do numpad ABNT2 (acima do Enter), cobre a janela inteira do foco, sem limite de raio. O objeto focado e os contêineres que o contêm não são reportados como resultado.
+- Corrige a orientação: direção e distância passam a ser medidas entre retângulos em relação ao foco (distância de borda a borda; direção só é afirmada num eixo quando os retângulos estão separados nesse eixo), em vez de apontar para a borda mais próxima de retângulos gigantes.
+- `NVDA+Numpad 5` agora anuncia, além das coordenadas, o que está sob o ponteiro (nome e tipo do objeto, ou que não há objeto identificado).
+- Itens de grade/lista (ícones do desktop, itens de lista) passam a ter a distância medida de centro a centro: as células vizinhas se encostam com ~1 px de folga, e a distância de borda a borda anunciava "1 pixel" para um ícone a 75 px de distância real.
+- As buscas continuam em fatias curtas e canceláveis; se o foco não tiver localização utilizável, a âncora cai para o ponteiro e o anúncio inicial avisa.
 
 Prévia de desenvolvimento validada no NVDA real. O pacote continua declarando NVDA 2026.3.2 como mínimo e última versão testada.
 

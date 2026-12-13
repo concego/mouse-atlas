@@ -15,9 +15,10 @@
 <ul>
 <li>NVDA+Numpad 4/6/8/2: move left/right/up/down.</li>
 <li>NVDA+Numpad 7/9/1/3: move diagonally.</li>
-<li>NVDA+Numpad 5: announce pointer coordinates.</li>
+<li>NVDA+Numpad 5: announce pointer coordinates and what is under the pointer (object name and type, or that no object was identified).</li>
 <li>NVDA+Numpad Plus: set the foreground window as the reference and announce its size.</li>
-<li>NVDA+Numpad Decimal: announce the nearest accessible interactive object within 800 pixels of the pointer. Press it again to cancel the search; moving the pointer also cancels it.</li>
+<li>NVDA+Numpad Decimal: announce the nearest accessible interactive object within 600 pixels of the keyboard focus. The focused object itself and containers holding it are not reported: the search maps what is around the focus. Press it again to cancel the search; moving the pointer also cancels it.</li>
+<li>NVDA+Numpad period (the ABNT2 numpad period key above Enter): announce the nearest accessible interactive object in the whole window that currently has focus. The scope follows the focus from window to window. Press it again to cancel; moving the pointer also cancels it. If the search reaches its limit, it warns that the result may be incomplete.</li>
 </ul>
 <p>Movement starts at a precise 10 pixels per axis. Repeating the same direction quickly accelerates the step to 20, 40, and at most 80 pixels per axis. Pausing or changing direction returns to 10 pixels. NVDA can only identify objects and controls that the application exposes through its accessibility information.</p>
 <h2>Mouse actions</h2>
