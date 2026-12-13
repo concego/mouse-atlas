@@ -94,6 +94,54 @@ msgstr "Ponteiro: X %(x)d, Y %(y)d; sem objeto identificado sob ele."
 msgid "unknown role"
 msgstr "tipo desconhecido"
 
+msgid "Continuing the search in the whole current window..."
+msgstr "Continuando a busca na janela atual inteira..."
+
+msgid "Jump to control"
+msgstr "Saltar para o controle"
+
+msgid "Controls found in this window. Choose one and press Enter to move the pointer and the navigator to it:"
+msgstr "Controles encontrados nesta janela. Escolha um e pressione Enter para mover o ponteiro e o navegador para ele:"
+
+msgid "Jump"
+msgstr "Saltar"
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Search results: %s"
+msgstr "Resultados da busca: %s"
+
+msgid "That control is no longer available."
+msgstr "Esse controle não está mais disponível."
+
+msgid "Pointer and navigator moved to %(name)s. X %(x)d, Y %(y)d."
+msgstr "Ponteiro e navegador movidos para %(name)s. X %(x)d, Y %(y)d."
+
+msgid "Around the focus: %s"
+msgstr "Ao redor do foco: %s"
+
+msgid "Around the pointer: %s"
+msgstr "Ao redor do ponteiro: %s"
+
+msgid "In this window, around the focus: %s"
+msgstr "Nesta janela, ao redor do foco: %s"
+
+msgid "In this window, around the pointer: %s"
+msgstr "Nesta janela, ao redor do ponteiro: %s"
+
+msgid "%(name)s, %(role)s, about %(distance)d pixels %(direction)s"
+msgstr "%(name)s, %(role)s, a cerca de %(distance)d pixels, %(direction)s"
+
+msgid "%(name)s, %(role)s, right next to it, %(direction)s"
+msgstr "%(name)s, %(role)s, colado nele, %(direction)s"
+
+msgid "%(name)s, %(role)s, here"
+msgstr "%(name)s, %(role)s, aqui"
+
+msgid "The search stopped at its limit; the list may be incomplete."
+msgstr "A busca parou no limite; a lista pode estar incompleta."
+
 msgid "Wide search cancelled."
 msgstr "Busca ampla cancelada."
 

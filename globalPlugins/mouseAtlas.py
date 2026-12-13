@@ -33,11 +33,19 @@ MOVEMENT_ACCELERATION_THRESHOLDS = (0.35, 0.8, 1.4)
 EDGE_WARNING_DISTANCE = 20
 NEARBY_SEARCH_RADIUS = 600
 NEARBY_SEARCH_SLICE_SECONDS = 0.01
+# Real breathing room between search slices: back-to-back slices on a
+# huge accessibility tree starved NVDA's core queue and froze it during
+# the 0.2.12 wide search, so slices now leave most of the time to NVDA.
+SEARCH_SLICE_DELAY_MS = 50
 NEARBY_SEARCH_MAX_SECONDS = 3.0
 NEARBY_SEARCH_MAX_OBJECTS = 4000
 NEARBY_SEARCH_MAX_DEPTH = 64
 WIDE_SEARCH_MAX_SECONDS = 10.0
 WIDE_SEARCH_MAX_OBJECTS = 15000
+# Each search reports a spoken map of the closest controls, not just the
+# single nearest one. Five is the cap Anderson chose: enough to picture
+# the surroundings, short enough to listen to.
+SEARCH_RESULTS_LIMIT = 5
 # Brazilian ABNT2 keyboards have an extra numpad period key (above the
 # numpad Enter) that Windows reports as VK_ABNT_C2. NVDA's vkCodes table
 # has no name for it, so it cannot be bound reliably by gesture name
@@ -105,6 +113,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self._nearbySearch = None
 		self._nearbySearchGeneration = 0
 		self._lastWideSearchStartedAt = None
+		self._lastWideTriggerAt = None
+		self._searchSession = None
 		inputCore.decide_handleRawKey.register(self._handleRawKey)
 
 	def terminate(self):
@@ -425,6 +435,11 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			search["anchorRect"], rect
 		)[0] <= radius:
 			self._queueNearbyObject(search, obj, depth)
+		else:
+			# Beyond the radius this node is not queued, but its subtree
+			# belongs to the frontier a later wide search resumes from.
+			# The sibling chain itself always advances below.
+			search["frontier"].append(("object", obj, depth))
 		nextObj = self._safeObjectAttribute(obj, "next")
 		if nextObj is not None:
 			self._queueNearbyTask(search, "child", nextObj, depth)
@@ -452,6 +467,10 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 				# must travel. For these, distance is center to center.
 				distance = math.hypot(dx, dy)
 			if radius is not None and distance > radius and not expandAlways:
+				# Remember where the radius cut the walk: a later wide
+				# search resumes from this frontier instead of starting
+				# over.
+				search["frontier"].append(("object", obj, depth))
 				return
 			# The searches map what is around the anchor, so the anchor
 			# itself and any container that contains the anchor's center
@@ -471,18 +490,20 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 				and self._isInteractive(obj)
 			):
 				area = (rect[2] - rect[0]) * (rect[3] - rect[1])
-				closest = search["closest"]
-				if (
-					closest is None
-					or distance < closest[0]
-					or (distance == closest[0] == 0 and area < closest[1])
-				):
-					search["closest"] = (
-						distance,
-						area,
-						obj,
-						self._directionForRect(search["anchorRect"], rect),
-					)
+				results = search["results"]
+				entry = (
+					distance,
+					area,
+					obj,
+					self._directionForRect(search["anchorRect"], rect),
+				)
+				if len(results) < SEARCH_RESULTS_LIMIT or (
+					distance,
+					area,
+				) < (results[-1][0], results[-1][1]):
+					results.append(entry)
+					results.sort(key=lambda item: (item[0], item[1]))
+					del results[SEARCH_RESULTS_LIMIT:]
 		# Structured descent only: expand children of roots/ancestors and of
 		# containers that intersect the search radius (or have no usable
 		# rectangle). Do not wander through parent/next/previous links from
@@ -516,14 +537,35 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			root = parent
 		return root
 
+	def _resultEntryText(self, distance, obj, direction):
+		name = " ".join(
+			(self._safeObjectAttribute(obj, "name") or "").split()
+		) or _("unnamed")
+		roleValue = self._safeObjectAttribute(obj, "role")
+		role = getattr(roleValue, "displayString", str(roleValue))
+		if distance == 0 and direction == _("here"):
+			return _("%(name)s, %(role)s, here") % {"name": name, "role": role}
+		if distance == 0:
+			return _("%(name)s, %(role)s, right next to it, %(direction)s") % {
+				"name": name,
+				"role": role,
+				"direction": direction,
+			}
+		return _("%(name)s, %(role)s, about %(distance)d pixels %(direction)s") % {
+			"name": name,
+			"role": role,
+			"distance": round(distance),
+			"direction": direction,
+		}
+
 	def _finishNearbySearch(self, search, partial=False):
 		if self._nearbySearch is not search:
 			return
 		self._nearbySearch = None
 		self._nearbySearchGeneration += 1
-		closest = search["closest"]
+		results = search["results"]
 		focusAnchor = search.get("anchorKind") == "focus"
-		if closest is None:
+		if not results:
 			if search.get("mode") == "wide":
 				if partial:
 					ui.message(
@@ -559,47 +601,42 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 					% {"radius": NEARBY_SEARCH_RADIUS}
 				)
 			return
-		distance, area, obj, direction = closest
-		name = " ".join((self._safeObjectAttribute(obj, "name") or "").split()) or _(
-			"unnamed"
-		)
-		roleValue = self._safeObjectAttribute(obj, "role")
-		role = getattr(roleValue, "displayString", str(roleValue))
-		if focusAnchor:
-			if distance == 0:
-				message = _(
-					"Nearest control to the focus: %(name)s, %(role)s; right next to it, %(direction)s."
-				) % {
-					"name": name,
-					"role": role,
-					"direction": direction,
-				}
+		session = search.get("session")
+		if session is not None:
+			session["expanded"] = not partial
+			session["lastLegStartedAt"] = search["startedAt"]
+		elif search.get("anchorIdentity") is not None:
+			self._searchSession = {
+				"anchorIdentity": search["anchorIdentity"],
+				"anchorRect": search["anchorRect"],
+				"anchorCenterX": search["anchorCenterX"],
+				"anchorCenterY": search["anchorCenterY"],
+				"anchorKind": search["anchorKind"],
+				"seen": search["seen"],
+				"queue": search["queue"],
+				"counter": search["counter"],
+				"results": search["results"],
+				"frontier": search["frontier"],
+				"expanded": search.get("mode") == "wide" and not partial,
+				"lastLegStartedAt": search["startedAt"],
+			}
+		entries = [
+			self._resultEntryText(distance, obj, direction)
+			for distance, area, obj, direction in results[:SEARCH_RESULTS_LIMIT]
+		]
+		listing = "; ".join(entries)
+		if search.get("mode") == "wide":
+			if focusAnchor:
+				message = _("In this window, around the focus: %s") % listing
 			else:
-				message = _(
-					"Nearest control to the focus: %(name)s, %(role)s; about %(distance)d pixels %(direction)s."
-				) % {
-					"name": name,
-					"role": role,
-					"distance": round(distance),
-					"direction": direction,
-				}
-		elif distance == 0:
-			message = _("Pointer is over %(name)s, %(role)s.") % {
-				"name": name,
-				"role": role,
-			}
+				message = _("In this window, around the pointer: %s") % listing
+		elif focusAnchor:
+			message = _("Around the focus: %s") % listing
 		else:
-			message = _(
-				"Nearest accessible control: %(name)s, %(role)s; about %(distance)d pixels %(direction)s."
-			) % {
-				"name": name,
-				"role": role,
-				"distance": round(distance),
-				"direction": direction,
-			}
+			message = _("Around the pointer: %s") % listing
 		if partial:
 			message += " " + _(
-				"The search stopped at its limit; a closer control may exist."
+				"The search stopped at its limit; the list may be incomplete."
 			)
 		ui.message(message)
 
@@ -633,7 +670,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		if time.monotonic() - search["startedAt"] >= search["maxSeconds"]:
 			self._finishNearbySearch(search, partial=True)
 			return
-		core.callLater(10, self._runNearbySearchSlice, generation)
+		core.callLater(SEARCH_SLICE_DELAY_MS, self._runNearbySearchSlice, generation)
 
 	def _searchAnchor(self):
 		# Searches are anchored on the keyboard focus: they map what is
@@ -670,6 +707,8 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 	def _reportNearestInteractive(self):
 		if self._cancelNearbySearch(announce=True):
 			return
+		# The short search always opens a new exploration session.
+		self._searchSession = None
 		anchor = self._searchAnchor()
 		search = {
 			"mode": "nearby",
@@ -681,7 +720,9 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			"seen": {},
 			"counter": 0,
 			"visitedCount": 0,
-			"closest": None,
+			"results": [],
+			"frontier": [],
+			"session": None,
 			"startedAt": time.monotonic(),
 		}
 		seeds = []
@@ -728,21 +769,53 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			)
 		core.callLater(0, self._runNearbySearchSlice, generation)
 
-	def _reportWideInteractive(self):
-		# The ABNT C2 raw key path and the gesture fallback can both fire
-		# for one physical press; ignore a duplicate that lands while the
-		# search it started is still in its first instants instead of
-		# treating it as a cancel.
+	def _sessionForAnchor(self, anchor):
+		session = self._searchSession
 		if (
-			self._nearbySearch is not None
-			and self._nearbySearch.get("mode") == "wide"
-			and self._lastWideSearchStartedAt is not None
-			and time.monotonic() - self._lastWideSearchStartedAt < 0.4
+			session is not None
+			and anchor.get("anchorIdentity") is not None
+			and session.get("anchorIdentity") == anchor["anchorIdentity"]
+		):
+			return session
+		return None
+
+	def _announceStoredMap(self, session):
+		results = session["results"]
+		if not results:
+			ui.message(_("No interactive control in the current window."))
+			return
+		entries = [
+			self._resultEntryText(distance, obj, direction)
+			for distance, area, obj, direction in results[:SEARCH_RESULTS_LIMIT]
+		]
+		listing = "; ".join(entries)
+		if session.get("expanded"):
+			if session.get("anchorKind") == "focus":
+				ui.message(_("In this window, around the focus: %s") % listing)
+			else:
+				ui.message(_("In this window, around the pointer: %s") % listing)
+		elif session.get("anchorKind") == "focus":
+			ui.message(_("Around the focus: %s") % listing)
+		else:
+			ui.message(_("Around the pointer: %s") % listing)
+
+	def _reportWideInteractive(self):
+		now = time.monotonic()
+		# The ABNT C2 raw key path and the gesture fallback can both fire
+		# for one physical press; ignore a duplicate that lands within a
+		# few milliseconds instead of reading it as a second press.
+		if (
+			self._lastWideTriggerAt is not None
+			and now - self._lastWideTriggerAt < 0.08
 		):
 			return
-		if self._cancelNearbySearch(announce=True):
+		self._lastWideTriggerAt = now
+		current = self._nearbySearch
+		if current is not None:
+			self._cancelNearbySearch(announce=True)
 			return
 		anchor = self._searchAnchor()
+		session = self._sessionForAnchor(anchor)
 		# Scope follows the focus: the wide search covers the single window
 		# that contains the current focus (falling back to the foreground
 		# window, then to the object under the mouse). Trigger it again
@@ -763,25 +836,63 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		if root is None:
 			ui.message(_("Could not identify the current window to search."))
 			return
-		search = {
-			"mode": "wide",
-			"radius": None,
-			"maxObjects": WIDE_SEARCH_MAX_OBJECTS,
-			"maxSeconds": WIDE_SEARCH_MAX_SECONDS,
-			**anchor,
-			"queue": [],
-			"seen": {},
-			"counter": 0,
-			"visitedCount": 0,
-			"closest": None,
-			"startedAt": time.monotonic(),
-		}
-		self._queueNearbyObject(search, root, 0, expandAlways=True)
+		if session is not None and session["expanded"]:
+			# This window was already fully explored for this focus; the
+			# stored map is re-announced instead of searching again.
+			self._announceStoredMap(session)
+			return
+		if session is not None:
+			# Continue the session the short search opened: reuse its
+			# visited set, results and pending queue, and resume from the
+			# frontier where the 600-pixel radius cut the walk.
+			search = {
+				"mode": "wide",
+				"radius": None,
+				"maxObjects": WIDE_SEARCH_MAX_OBJECTS,
+				"maxSeconds": WIDE_SEARCH_MAX_SECONDS,
+				"anchorKind": session["anchorKind"],
+				"anchorRect": session["anchorRect"],
+				"anchorCenterX": session["anchorCenterX"],
+				"anchorCenterY": session["anchorCenterY"],
+				"anchorIdentity": session["anchorIdentity"],
+				"focusObj": anchor.get("focusObj"),
+				"queue": session["queue"],
+				"seen": session["seen"],
+				"counter": session["counter"],
+				"visitedCount": 0,
+				"results": session["results"],
+				"frontier": session["frontier"],
+				"session": session,
+				"startedAt": now,
+			}
+			frontier = list(session["frontier"])
+			del session["frontier"][:]
+			for kind, frontierObj, frontierDepth in frontier:
+				self._queueNearbyTask(search, kind, frontierObj, frontierDepth)
+			self._queueNearbyObject(search, root, 0, expandAlways=True)
+			ui.message(_("Continuing the search in the whole current window..."))
+		else:
+			search = {
+				"mode": "wide",
+				"radius": None,
+				"maxObjects": WIDE_SEARCH_MAX_OBJECTS,
+				"maxSeconds": WIDE_SEARCH_MAX_SECONDS,
+				**anchor,
+				"queue": [],
+				"seen": {},
+				"counter": 0,
+				"visitedCount": 0,
+				"results": [],
+				"frontier": [],
+				"session": None,
+				"startedAt": now,
+			}
+			self._queueNearbyObject(search, root, 0, expandAlways=True)
+			ui.message(_("Searching the whole current window..."))
 		self._nearbySearch = search
 		self._nearbySearchGeneration += 1
 		self._lastWideSearchStartedAt = search["startedAt"]
 		generation = self._nearbySearchGeneration
-		ui.message(_("Searching the whole current window..."))
 		core.callLater(0, self._runNearbySearchSlice, generation)
 
 	@staticmethod

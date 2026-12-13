@@ -40,8 +40,8 @@ Os movimentos começam com passo preciso de 10 pixels por eixo. Repetir a mesma 
 - `NVDA+Numpad 3`: mover para o sudeste (baixo e direita);
 - `NVDA+Numpad 5`: anunciar as coordenadas X e Y do ponteiro e o que está sob ele (nome e tipo do objeto, ou que não há objeto identificado);
 - `NVDA+Numpad Plus`: definir a janela em primeiro plano como referência e anunciar sua área e dimensões;
-- `NVDA+Numpad Decimal`: procurar o objeto interativo acessível mais próximo num raio de 600 pixels ao redor do foco do teclado, incluindo nome, tipo, direção e distância aproximada em relação ao foco. A busca é feita em fatias curtas para não travar o NVDA; pressionar o comando de novo cancela, e mover o ponteiro também cancela a busca antiga. O próprio objeto focado e os contêineres que o contêm não entram como resultado: a busca mapeia o entorno do foco. Se o foco não tiver localização utilizável, a busca usa o ponteiro como âncora e avisa isso no anúncio inicial.
-- `NVDA+Numpad .` (tecla de ponto do numpad, acima do Enter, em teclados ABNT2): procurar o objeto interativo acessível mais próximo do foco em toda a janela onde ele está, sem limite de raio. A busca acompanha o foco: acionada a partir de outra janela, ela varre essa outra janela. Também avança em fatias curtas, pode ser cancelada pressionando a tecla de novo ou movendo o ponteiro e, se atingir o limite de tempo ou de objetos, avisa que o resultado pode estar incompleto.
+- `NVDA+Numpad Decimal`: anunciar um mapa falado dos até 5 objetos interativos acessíveis mais próximos num raio de 600 pixels ao redor do foco do teclado, com nome, tipo, direção e distância aproximada de cada um em relação ao foco. A busca é feita em fatias curtas para não travar o NVDA; pressionar o comando de novo cancela, e mover o ponteiro também cancela a busca antiga. O próprio objeto focado e os contêineres que o contêm não entram como resultado: a busca mapeia o entorno do foco. Se o foco não tiver localização utilizável, a busca usa o ponteiro como âncora e avisa isso no anúncio inicial.
+- `NVDA+Numpad .` (tecla de ponto do numpad, acima do Enter, em teclados ABNT2): continuar a sessão de exploração na janela inteira onde está o foco, sem limite de raio. As buscas formam uma sessão única ancorada no foco: a busca curta guarda os resultados e a fronteira onde o raio cortou a árvore, e a ampla continua dali, sem revarrer o que a curta já andou; se a janela já foi toda explorada para aquele foco, ela reanuncia o mapa guardado. A sessão termina quando o foco muda de objeto.
 
 Ao mover o ponteiro pelos comandos direcionais, o addon avisa quando ele cruza para dentro ou para fora da janela de referência e quando se aproxima de cada borda da janela ou do monitor, dentro da faixa de 20 pixels. Cada aproximação é anunciada uma vez; o aviso pode repetir após afastar-se e aproximar-se novamente.
 
@@ -70,7 +70,7 @@ Ao iniciar o arraste, o addon anuncia a entrada no modo e consulta o objeto aces
 
 ## Instalação para testar
 
-A release [v0.2.10-alpha](https://github.com/concego/mouse-atlas/releases/tag/v0.2.10-alpha) disponibiliza o pacote instalável `mouseAtlas-0.2.10.nvda-addon`, além do código-fonte. Esta versão redesenha as buscas em volta do foco do teclado, adiciona a busca ampla na tecla de ponto do numpad ABNT2 e mantém a aceleração de movimento da 0.2.5. Baixe o arquivo `.nvda-addon` na seção Assets da release e abra-o para iniciar a instalação no NVDA. O pacote declara NVDA 2026.3.2 como versão mínima e última versão testada; não declara compatibilidade com versões anteriores.
+A release [v0.2.15-alpha](https://github.com/concego/mouse-atlas/releases/tag/v0.2.15-alpha) disponibiliza o pacote instalável `mouseAtlas-0.2.15.nvda-addon`, além do código-fonte. Esta versão traz o mapa falado das buscas (até 5 controles ao redor do foco, com distância e direção) e a sessão de exploração incremental, em que a busca ampla continua de onde a curta parou, mantendo as buscas em volta do foco do teclado e a aceleração de movimento da 0.2.5. Baixe o arquivo `.nvda-addon` na seção Assets da release e abra-o para iniciar a instalação no NVDA. O pacote declara NVDA 2026.3.2 como versão mínima e última versão testada; não declara compatibilidade com versões anteriores.
 
 A ajuda integrada ao complemento inclui versões em inglês e português do Brasil. Para testar o código diretamente pelo Developer Scratchpad:
 
@@ -99,6 +99,7 @@ Em **Apresentação de objetos**, **Anunciar descrições de objetos** e **Anunc
 
 ## Releases
 
+- [v0.2.15-alpha — mapa falado e sessão incremental](https://github.com/concego/mouse-atlas/releases/tag/v0.2.15-alpha): buscas anunciam até 5 controles ao redor do foco e a ampla continua a sessão da curta sem revarrer; a tabela de salto foi removida após tombar o NVDA na validação real.
 - [v0.2.10-alpha — buscas em volta do foco e busca ampla](https://github.com/concego/mouse-atlas/releases/tag/v0.2.10-alpha): buscas ancoradas no foco do teclado, busca ampla na tecla de ponto ABNT2, Numpad 5 anunciando o objeto sob o ponteiro e distâncias honestas para ícones, validada no NVDA real.
 - [v0.2.7-alpha — busca de proximidade corrigida](https://github.com/concego/mouse-atlas/releases/tag/v0.2.7-alpha): raio de 800 pixels, descida estruturada e busca em fatias canceláveis, validada no NVDA real.
 - [v0.2.5-alpha — aceleração de movimento](https://github.com/concego/mouse-atlas/releases/tag/v0.2.5-alpha): repetição rápida na mesma direção acelera o passo de 10 para 20, 40 e no máximo 80 pixels; pausa ou mudança de direção restaura a precisão.

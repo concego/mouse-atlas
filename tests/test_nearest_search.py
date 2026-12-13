@@ -46,6 +46,8 @@ def install_nvda_stubs():
 	api.getMouseObject = lambda: None
 	api.getForegroundObject = lambda: None
 	api.getFocusObject = lambda: None
+	api.navigator_objects = []
+	api.setNavigatorObject = lambda obj: api.navigator_objects.append(obj)
 
 	core = types.ModuleType("core")
 	core.scheduled = []
@@ -59,6 +61,8 @@ def install_nvda_stubs():
 
 	win_user = types.ModuleType("winUser")
 	win_user.getCursorPos = lambda: (500, 500)
+	win_user.cursor_positions = []
+	win_user.setCursorPos = lambda x, y: win_user.cursor_positions.append((x, y))
 	win_user.VK_INSERT = 0x2D
 	win_user.VK_CAPITAL = 0x14
 	win_user.VK_DIVIDE = 0x6F
@@ -71,7 +75,10 @@ def install_nvda_stubs():
 		"core": core,
 		"globalPluginHandler": global_plugin_handler,
 		"inputCore": types.ModuleType("inputCore"),
-		"mouseHandler": types.ModuleType("mouseHandler"),
+		"mouseHandler": types.SimpleNamespace(
+			executeMouseMoveEvent=lambda x, y: None,
+			executeMouseEvent=lambda *args: None,
+		),
 		"scriptHandler": script_handler,
 		"ui": ui,
 		"winUser": win_user,
@@ -129,6 +136,12 @@ class WideSearchTests(unittest.TestCase):
 		self.plugin._nearbySearch = None
 		self.plugin._nearbySearchGeneration = 0
 		self.plugin._lastWideSearchStartedAt = None
+		self.plugin._lastWideTriggerAt = None
+		self.plugin._lastWidePressAt = None
+		self.plugin._searchSession = None
+		self.plugin._lastWideTriggerAt = None
+		self.plugin._lastWidePressAt = None
+		self.plugin._searchSession = None
 		self.plugin._scopeObject = None
 
 	def run_scheduled(self, limit=200):
@@ -142,7 +155,7 @@ class WideSearchTests(unittest.TestCase):
 		root = FakeObject("Window", "window", (0, 0, 2400, 1000))
 		focus = focus_child
 		if focus is None:
-			focus = FakeObject("Focused text", "text", (100, 100, 200, 40))
+			focus = FakeObject("Focused text", "text", (100, 100, 200, 140))
 			root.add_children([focus, *controls])
 		else:
 			root.add_children(controls)
@@ -316,7 +329,7 @@ class NearestSearchTests(unittest.TestCase):
 		self.assertEqual(
 			STUBS["ui"].messages[0], "Searching within 600 pixels of the focus."
 		)
-		self.assertIn("Nearest control to the focus: Focus neighbour, button", STUBS["ui"].messages[-1])
+		self.assertIn("Around the focus: Focus neighbour, button", STUBS["ui"].messages[-1])
 		self.assertIn("180 pixels to the right", STUBS["ui"].messages[-1])
 
 	def test_list_item_distance_is_center_to_center(self):
@@ -333,6 +346,24 @@ class NearestSearchTests(unittest.TestCase):
 
 		self.assertIn("AXE DESCENT, listitem", STUBS["ui"].messages[-1])
 		self.assertIn("75 pixels to the left", STUBS["ui"].messages[-1])
+
+	def test_spoken_map_lists_up_to_five_nearest_in_order(self):
+		controls = [
+			FakeObject(f"Neighbour {index}", "button", (315 + index * 80, 100, 380 + index * 80, 140))
+			for index in range(7)
+		]
+		self.build_focus_tree(controls)
+
+		self.plugin._reportNearestInteractive()
+		self.run_scheduled()
+
+		message = STUBS["ui"].messages[-1]
+		self.assertTrue(message.startswith("Around the focus: Neighbour 0, button"))
+		self.assertIn("Neighbour 4", message)
+		self.assertNotIn("Neighbour 5", message)
+		self.assertNotIn("Neighbour 6", message)
+		self.assertLess(message.index("Neighbour 0"), message.index("Neighbour 1"))
+		self.assertLess(message.index("Neighbour 1"), message.index("Neighbour 2"))
 
 	def test_focus_itself_is_not_reported(self):
 		self.build_focus_tree([])
@@ -389,3 +420,73 @@ class NearestSearchTests(unittest.TestCase):
 
 if __name__ == "__main__":
 	unittest.main()
+
+
+class SessionTests(WideSearchTests):
+	def press_wide(self):
+		self.plugin._lastWideTriggerAt = None
+		self.plugin._reportWideInteractive()
+
+	def build_session_tree(self):
+		near = FakeObject("Near control", "button", (400, 100, 520, 140))
+		far_button = FakeObject("Far control", "button", (1600, 200, 1750, 240))
+		container = FakeObject("Far panel", "window", (1500, 100, 1900, 500))
+		container.add_children([far_button])
+		root = self.build_window([near, container])
+		return near, far_button
+
+	def test_wide_continues_from_short_search_frontier(self):
+		near, far_button = self.build_session_tree()
+
+		self.plugin._reportNearestInteractive()
+		self.run_scheduled()
+		self.assertIsNotNone(self.plugin._searchSession)
+		self.assertFalse(self.plugin._searchSession["expanded"])
+		found = [entry[2].name for entry in self.plugin._searchSession["results"]]
+		self.assertEqual(found, ["Near control"])
+
+		self.press_wide()
+		self.assertIn(
+			"Continuing the search in the whole current window...",
+			STUBS["ui"].messages,
+		)
+		self.run_scheduled()
+
+		self.assertTrue(self.plugin._searchSession["expanded"])
+		found = [entry[2].name for entry in self.plugin._searchSession["results"]]
+		self.assertEqual(found, ["Near control", "Far control"])
+
+	def test_expanded_session_reannounces_without_searching(self):
+		self.build_session_tree()
+		self.plugin._reportNearestInteractive()
+		self.run_scheduled()
+		self.press_wide()
+		self.run_scheduled()
+		self.assertTrue(self.plugin._searchSession["expanded"])
+		STUBS["ui"].messages.clear()
+
+		self.press_wide()
+		self.assertIsNone(self.plugin._nearbySearch)
+		self.assertTrue(
+			STUBS["ui"].messages[-1].startswith("In this window, around the focus:")
+		)
+
+
+	def test_session_dies_when_focus_changes(self):
+		self.build_session_tree()
+		self.plugin._reportNearestInteractive()
+		self.run_scheduled()
+
+		other_root = FakeObject("Other window", "window", (0, 0, 800, 600))
+		other_focus = FakeObject("Other focus", "text", (10, 10, 110, 50))
+		other_root.add_children([other_focus])
+		STUBS["api"].getFocusObject = lambda: other_focus
+		STUBS["api"].getForegroundObject = lambda: other_root
+		STUBS["ui"].messages.clear()
+
+		self.press_wide()
+		self.assertIn("Searching the whole current window...", STUBS["ui"].messages)
+		self.assertNotIn(
+			"Continuing the search in the whole current window...",
+			STUBS["ui"].messages,
+		)
